@@ -24,7 +24,7 @@ namespace BridgeStunt.Editor
         private const string TexDir = GenDir + "/Textures";
         private const string MatDir = GenDir + "/Materials";
         private const string ScenePath = "Assets/Scenes/BridgeStunt.unity";
-        private const string BuildVersion = "3.0.0";
+        private const string BuildVersion = "4.0.0";
 
         private class AssetRefs
         {
@@ -82,6 +82,8 @@ namespace BridgeStunt.Editor
             public Mesh tireSlickMesh, tireOffRoadMesh, tireSnowMesh, tireStuntMesh;
             public Material tireSlickMat, tireOffRoadMat, tireSnowMat, tireStuntMat;
             public Material chromeStudMat;
+            public Material redPaintMat;
+            public Material bluePaintMat;
 
             // Blender Sculpted Environment Kit
             public Mesh envBridgePlankMesh;
@@ -111,7 +113,7 @@ namespace BridgeStunt.Editor
             BuildScene(assets);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[WebGLBuilder] v3.0 Blender PBR Scene saved to " + ScenePath);
+            Debug.Log("[WebGLBuilder] v4.0 WebRTC Multiplayer + Blender PBR Scene saved to " + ScenePath);
         }
 
         [MenuItem("BridgeStunt/Build All & Export WebGL")]
@@ -564,6 +566,21 @@ namespace BridgeStunt.Editor
             gm.levelBuilder = builder;
             gm.weatherSystem = weather;
 
+            // Real-time WebRTC P2P Multiplayer (PeerJS DataChannels)
+            var netGo = new GameObject("NetworkSessionManager");
+            var netMgr = netGo.AddComponent<NetworkSessionManager>();
+            var remoteTruck = CreateRemoteTruck(new Vector3(2.2f, 1.05f, 0f), assets);
+            var mpSync = sysGo.AddComponent<MultiplayerSyncController>();
+            mpSync.net = netMgr;
+            mpSync.gameManager = gm;
+            mpSync.localTruck = truck;
+            mpSync.remoteTruck = remoteTruck;
+            mpSync.levelBuilder = builder;
+            mpSync.weatherSystem = weather;
+            mpSync.redPaintMat = assets.redPaintMat;
+            mpSync.bluePaintMat = assets.bluePaintMat;
+            gm.multiplayerSync = mpSync;
+
             var hud = BuildHudV2(assets, truck, gm, followCam, audioSys, weather);
             gm.hud = hud;
 
@@ -597,7 +614,8 @@ namespace BridgeStunt.Editor
             var chassisGo = new GameObject("Chassis_Body");
             chassisGo.transform.SetParent(fbxRoot, false);
             chassisGo.AddComponent<MeshFilter>().sharedMesh = assets.truckChassisMesh;
-            chassisGo.AddComponent<MeshRenderer>().sharedMaterials = assets.truckChassisMats;
+            var chassisRend = chassisGo.AddComponent<MeshRenderer>();
+            chassisRend.sharedMaterials = assets.truckChassisMats;
 
             var hlGo = new GameObject("Headlights_Front");
             hlGo.transform.SetParent(fbxRoot, false);
@@ -679,6 +697,7 @@ namespace BridgeStunt.Editor
             controller.offRoadTireMat = assets.tireOffRoadMat;
             controller.snowTireMat = assets.tireSnowMat;
             controller.stuntTireMat = assets.tireStuntMat;
+            controller.chassisBodyRenderer = chassisRend;
             controller.brakeLightRenderers = new[] { tlRend };
             controller.headlightRenderers = new[] { hlRend };
             controller.headlightSpots = new[] { spotL, spotR };
@@ -719,6 +738,117 @@ namespace BridgeStunt.Editor
             wc.forwardFriction = new WheelFrictionCurve { extremumSlip = 0.38f, extremumValue = 1.48f, asymptoteSlip = 0.80f, asymptoteValue = 1.02f, stiffness = 1.85f };
             wc.sidewaysFriction = new WheelFrictionCurve { extremumSlip = 0.24f, extremumValue = 1.40f, asymptoteSlip = 0.60f, asymptoteValue = 0.92f, stiffness = 1.75f };
             return wc;
+        }
+
+
+        private static RemoteTruckController CreateRemoteTruck(Vector3 spawnPos, AssetRefs assets)
+        {
+            var root = new GameObject("RemoteOffRoadTruck");
+            root.transform.position = spawnPos;
+
+            var rb = root.AddComponent<Rigidbody>();
+            rb.isKinematic = true;
+            rb.interpolation = RigidbodyInterpolation.Interpolate;
+
+            var bodyCol = root.AddComponent<BoxCollider>();
+            bodyCol.center = new Vector3(0f, 0.56f, 0f);
+            bodyCol.size = new Vector3(1.88f, 0.72f, 4.05f);
+            bodyCol.sharedMaterial = assets.truckPhys;
+
+            var visuals = new GameObject("Visuals").transform;
+            visuals.SetParent(root.transform, false);
+
+            var fbxRoot = new GameObject("OffRoad_4x4_Model").transform;
+            fbxRoot.SetParent(visuals, false);
+            fbxRoot.localRotation = Quaternion.Euler(0f, 180f, 0f);
+
+            var chassisGo = new GameObject("Chassis_Body");
+            chassisGo.transform.SetParent(fbxRoot, false);
+            chassisGo.AddComponent<MeshFilter>().sharedMesh = assets.truckChassisMesh;
+            var chassisRend = chassisGo.AddComponent<MeshRenderer>();
+            var blueMats = (Material[])assets.truckChassisMats.Clone();
+            if (blueMats.Length > 1 && assets.bluePaintMat != null) blueMats[1] = assets.bluePaintMat;
+            chassisRend.sharedMaterials = blueMats;
+
+            var hlGo = new GameObject("Headlights_Front");
+            hlGo.transform.SetParent(fbxRoot, false);
+            hlGo.AddComponent<MeshFilter>().sharedMesh = assets.truckHeadlightsMesh;
+            var hlRend = hlGo.AddComponent<MeshRenderer>();
+            hlRend.sharedMaterial = assets.truckHeadlightsMat;
+
+            var tlGo = new GameObject("Taillights_Rear");
+            tlGo.transform.SetParent(fbxRoot, false);
+            tlGo.AddComponent<MeshFilter>().sharedMesh = assets.truckTaillightsMesh;
+            var tlRend = tlGo.AddComponent<MeshRenderer>();
+            tlRend.sharedMaterial = assets.truckTaillightsMat;
+
+            var spotL = CreateSpotLight(visuals, "SpotL", new Vector3(-0.66f, 0.62f, 2.15f));
+            var spotR = CreateSpotLight(visuals, "SpotR", new Vector3(0.66f, 0.62f, 2.15f));
+            spotL.enabled = false;
+            spotR.enabled = false;
+            var flameL = CreateNitroFlame(visuals, new Vector3(-0.46f, 0.28f, -2.30f), assets.particleAdditive);
+            var flameR = CreateNitroFlame(visuals, new Vector3(0.46f, 0.28f, -2.30f), assets.particleAdditive);
+
+            var wmRoot = new GameObject("WheelMeshes").transform;
+            wmRoot.SetParent(root.transform, false);
+            Vector3[] wPos =
+            {
+                new Vector3(-1.02f, -0.18f, 1.32f),
+                new Vector3(1.02f, -0.18f, 1.32f),
+                new Vector3(-1.02f, -0.18f, -1.32f),
+                new Vector3(1.02f, -0.18f, -1.32f),
+            };
+            string[] wNames = { "FL", "FR", "RL", "RR" };
+            var tireRends = new List<Renderer>();
+            var tireMfs = new List<MeshFilter>();
+            var rimRends = new List<Renderer>();
+            var pivots = new Transform[4];
+            for (int i = 0; i < 4; i++)
+            {
+                var piv = CreateWheelVisual(wmRoot, "RWheel_" + wNames[i], assets, tireRends, tireMfs, rimRends);
+                piv.localPosition = wPos[i];
+                pivots[i] = piv;
+            }
+
+            // World-space floating nameplate billboard
+            var npRoot = new GameObject("Nameplate").transform;
+            npRoot.SetParent(root.transform, false);
+            npRoot.localPosition = new Vector3(0f, 2.38f, 0f);
+            var tm = npRoot.gameObject.AddComponent<TextMesh>();
+            tm.text = "PLAYER 2";
+            tm.font = assets.uiFont;
+            tm.fontSize = 48;
+            tm.characterSize = 0.14f;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.fontStyle = FontStyle.Bold;
+            tm.color = new Color(0.32f, 0.85f, 1.0f);
+            var mr = npRoot.GetComponent<MeshRenderer>();
+            if (assets.uiFont != null && assets.uiFont.material != null) mr.sharedMaterial = assets.uiFont.material;
+
+            var rc = root.AddComponent<RemoteTruckController>();
+            rc.chassisBodyRenderer = chassisRend;
+            rc.brakeLightRenderers = new[] { tlRend };
+            rc.headlightRenderers = new[] { hlRend };
+            rc.headlightSpots = new[] { spotL, spotR };
+            rc.nitroFlames = new[] { flameL, flameR };
+            rc.wheelPivots = pivots;
+            rc.tireRenderers = tireRends.ToArray();
+            rc.tireMeshFilters = tireMfs.ToArray();
+            rc.rimRenderers = rimRends.ToArray();
+            rc.slickTireMesh = assets.tireSlickMesh;
+            rc.offRoadTireMesh = assets.tireOffRoadMesh;
+            rc.snowTireMesh = assets.tireSnowMesh;
+            rc.stuntTireMesh = assets.tireStuntMesh;
+            rc.slickTireMat = assets.tireSlickMat;
+            rc.offRoadTireMat = assets.tireOffRoadMat;
+            rc.snowTireMat = assets.tireSnowMat;
+            rc.stuntTireMat = assets.tireStuntMat;
+            rc.nameplateText = tm;
+            rc.nameplateRoot = npRoot;
+
+            root.SetActive(false);
+            return rc;
         }
 
         private static Transform CreateWheelVisual(Transform parent, string name, AssetRefs assets, List<Renderer> tireRends, List<MeshFilter> tireMfs, List<Renderer> rimRends)
@@ -1337,6 +1467,9 @@ namespace BridgeStunt.Editor
 
             var matSteelDark = BMat("BMat_SteelDark", m => { m.mainTexture = Tex("BrushedSteel_Albedo.png"); m.color = Color.white; m.SetFloat("_Metallic", 0.65f); m.SetFloat("_Glossiness", 0.52f); });
             var matCarPaint  = BMat("BMat_CarPaint",  m => { m.mainTexture = Tex("CarPaint_Albedo.png"); m.color = Color.white; m.SetFloat("_Metallic", 0.68f); m.SetFloat("_Glossiness", 0.80f); });
+            var matCarBlue   = BMat("BMat_CarPaint_Blue", m => { m.mainTexture = Tex("CarPaint_Blue_Albedo.png"); m.color = Color.white; m.SetFloat("_Metallic", 0.72f); m.SetFloat("_Glossiness", 0.84f); });
+            r.redPaintMat = matCarPaint;
+            r.bluePaintMat = matCarBlue;
             var matGrille    = BMat("BMat_Grille",    m => { m.mainTexture = Tex("Chrome_Albedo.png"); m.color = new Color(0.62f, 0.66f, 0.70f); m.SetFloat("_Metallic", 0.88f); m.SetFloat("_Glossiness", 0.70f); });
             var matGlass     = BMat("BMat_Glass",     m => { m.color = new Color(0.08f, 0.16f, 0.26f); m.SetFloat("_Metallic", 0.86f); m.SetFloat("_Glossiness", 0.94f); });
             var matInterior  = BMat("BMat_Interior",  m => { m.color = new Color(0.14f, 0.14f, 0.16f); m.SetFloat("_Metallic", 0.06f); m.SetFloat("_Glossiness", 0.28f); });
