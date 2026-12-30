@@ -18,6 +18,8 @@ namespace BridgeStunt
         public float RecommendedWindStrength { get; private set; }
 
         private readonly List<BreakablePlank> _breakablePlanks = new List<BreakablePlank>();
+        public readonly List<Rigidbody> SyncedBridgePlanks = new List<Rigidbody>();
+        public readonly List<Rigidbody> SyncedBarrels = new List<Rigidbody>();
 
         public void ResetBreakables()
         {
@@ -319,6 +321,8 @@ namespace BridgeStunt
         public void ClearCurrentLevel()
         {
             _breakablePlanks.Clear();
+            SyncedBridgePlanks.Clear();
+            SyncedBarrels.Clear();
             if (levelRoot == null) return;
             for (int i = levelRoot.childCount - 1; i >= 0; i--)
             {
@@ -454,6 +458,7 @@ namespace BridgeStunt
                 rb.angularDamping = 3.0f;
                 rb.interpolation = RigidbodyInterpolation.Interpolate;
                 rb.constraints = RigidbodyConstraints.FreezePositionX | RigidbodyConstraints.FreezeRotationY | RigidbodyConstraints.FreezeRotationZ;
+                SyncedBridgePlanks.Add(rb);
 
                 float localHalfZ = (plankLen * 0.5f) / (plankLen - 0.05f);
                 var hj = plank.AddComponent<HingeJoint>();
@@ -796,11 +801,14 @@ namespace BridgeStunt
             rb.angularDamping = 0.2f;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.Sleep();
+            int barrelIdx = SyncedBarrels.Count;
+            SyncedBarrels.Add(rb);
 
             if (explosive)
             {
                 var eb = barrel.AddComponent<ExplosiveBarrel>();
                 eb.blastMaterial = assets.particleAdditive;
+                eb.barrelIndex = barrelIdx;
             }
             else
             {

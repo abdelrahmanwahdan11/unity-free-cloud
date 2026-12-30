@@ -14,6 +14,7 @@ namespace BridgeStunt
         public ProceduralAudio audioSystem;
         public LevelBuilder levelBuilder;
         public WeatherSystem weatherSystem;
+        public MultiplayerSyncController multiplayerSync;
 
         public float killY = -16f;
 
@@ -92,6 +93,7 @@ namespace BridgeStunt
             {
                 _checkpointPos = new Vector3(0f, 1.05f, 0f);
             }
+            if (multiplayerSync != null) _checkpointPos += multiplayerSync.GetSpawnOffset();
             _checkpointRot = Quaternion.identity;
 
             WorldTheme world = WorldMeta.GetWorldForLevel(CurrentLevel);
@@ -108,6 +110,7 @@ namespace BridgeStunt
                 truck.TeleportTo(_checkpointPos, _checkpointRot);
             }
             if (cameraController != null) cameraController.ResetCamera();
+            if (multiplayerSync != null) multiplayerSync.OnLevelRebuilt();
             if (hud != null)
             {
                 hud.CloseModals();
@@ -147,6 +150,7 @@ namespace BridgeStunt
             var wt = (WeatherType)next;
             weatherSystem.BaseWindStrength = wt == WeatherType.HeavyRain ? 3400f : 0f;
             weatherSystem.ApplyWeather(wt);
+            if (multiplayerSync != null) multiplayerSync.BroadcastWorldStateNow();
             if (hud != null)
             {
                 hud.RefreshMetaBadges();
@@ -192,6 +196,7 @@ namespace BridgeStunt
             IsFinished = true;
             SaveSystem.RecordLevelComplete(CurrentLevel, StarsCollected, TotalStars, ElapsedTime);
 
+            if (multiplayerSync != null) multiplayerSync.NotifyLocalFinished(ElapsedTime, StarsCollected);
             if (truck != null) truck.ControlsLocked = true;
             if (cameraController != null) cameraController.EnterVictoryOrbit();
             if (audioSystem != null) audioSystem.PlayVictory();

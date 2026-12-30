@@ -12,6 +12,7 @@ namespace BridgeStunt
         public float explosionRadius = 8.5f;
         public float upwardsModifier = 1.6f;
         public Material blastMaterial;
+        public int barrelIndex = -1;
 
         private bool _detonated;
         private float _spawnTime;
@@ -31,10 +32,19 @@ namespace BridgeStunt
             Detonate();
         }
 
-        public void Detonate()
+        public void Detonate() => DetonateInternal(true);
+        public void DetonateFromNetwork() => DetonateInternal(false);
+
+        private void DetonateInternal(bool notifyNet)
         {
             if (_detonated) return;
             _detonated = true;
+
+            if (notifyNet && barrelIndex >= 0)
+            {
+                var sync = FindFirstObjectByType<MultiplayerSyncController>();
+                if (sync != null) sync.NotifyLocalBarrelExploded(barrelIndex);
+            }
 
             Vector3 pos = transform.position;
             Collider[] hits = Physics.OverlapSphere(pos, explosionRadius);

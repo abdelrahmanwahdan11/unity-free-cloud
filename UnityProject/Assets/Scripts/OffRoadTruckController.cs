@@ -50,6 +50,7 @@ namespace BridgeStunt
         public Material stuntTireMat;
 
         [Header("Lights & FX")]
+        public Renderer chassisBodyRenderer;
         public Renderer[] brakeLightRenderers;
         public Renderer[] headlightRenderers;
         public Light[] headlightSpots;
@@ -76,6 +77,9 @@ namespace BridgeStunt
         public float SignedSpeedKmh { get; private set; }
         public float CurrentRPM { get; private set; } = 950f;
         public float CurrentSlipIntensity { get; private set; } // 0..1
+        public float CurrentSteerAngle => _currentSteerAngle;
+        public float CurrentWheelSpinDeg { get; private set; }
+        public bool IsHeadlightsOn => _headlightsOn;
         public float NitroAmount { get; private set; } = 100f;
         public bool IsNitroActive { get; private set; }
         public bool IsGrounded { get; private set; }
@@ -148,6 +152,7 @@ namespace BridgeStunt
             float forwardSpeed = Vector3.Dot(vel, transform.forward);
             SignedSpeedKmh = forwardSpeed * 3.6f;
             CurrentSpeedKmh = Mathf.Abs(SignedSpeedKmh);
+            CurrentWheelSpinDeg = (CurrentWheelSpinDeg + forwardSpeed * 118f * Time.fixedDeltaTime) % 36000f;
 
             float antiRoll = antiRollForce * _tireSpec.antiRollMult;
             ApplyAntiRoll(frontLeftCollider, frontRightCollider, antiRoll);
@@ -636,6 +641,9 @@ namespace BridgeStunt
 
         private void OnCollisionEnter(Collision collision)
         {
+            var mpSync = FindFirstObjectByType<MultiplayerSyncController>();
+            if (mpSync != null) mpSync.NotifyLocalTruckCollision(collision);
+
             if (Time.time - _lastImpactSfxTime < 0.16f) return;
             float impact = collision.relativeVelocity.magnitude;
             if (impact < 4.5f) return;
@@ -651,6 +659,17 @@ namespace BridgeStunt
             }
             var cam = FindFirstObjectByType<FollowCameraController>();
             if (cam != null && impact > 8f) cam.AddShake(Mathf.Clamp(impact * 0.01f, 0.05f, 0.22f));
+        }
+
+        public void SetBodyPaintMaterial(Material paintMat)
+        {
+            if (chassisBodyRenderer == null || paintMat == null) return;
+            var mats = chassisBodyRenderer.sharedMaterials;
+            if (mats.Length > 1)
+            {
+                mats[1] = paintMat;
+                chassisBodyRenderer.sharedMaterials = mats;
+            }
         }
 
         public void AddNitro(float amount)
