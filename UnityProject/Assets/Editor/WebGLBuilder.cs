@@ -24,7 +24,7 @@ namespace BridgeStunt.Editor
         private const string TexDir = GenDir + "/Textures";
         private const string MatDir = GenDir + "/Materials";
         private const string ScenePath = "Assets/Scenes/BridgeStunt.unity";
-        private const string BuildVersion = "5.0.0";
+        private const string BuildVersion = "5.1.0";
 
         private class AssetRefs
         {
@@ -613,6 +613,11 @@ namespace BridgeStunt.Editor
 
             var hud = BuildHudV2(assets, truck, gm, followCam, audioSys, weather);
             gm.hud = hud;
+            var stunts = sysGo.AddComponent<StuntTracker>();
+            stunts.truck = truck;
+            stunts.gameManager = gm;
+            stunts.hud = hud;
+            gm.stuntTracker = stunts;
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };

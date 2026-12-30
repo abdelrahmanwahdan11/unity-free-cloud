@@ -538,7 +538,7 @@
     </div>
 
     <div id="loading-overlay">
-      <div class="badge">v5.0.0 · 60 FPS MOBILE · PRO PHYSICS · WEBRTC · BLENDER PBR</div>
+      <div class="badge">v5.1.0 · STUNT COMBOS · 60 FPS · WEBRTC · BLENDER PBR</div>
       <h1>تحدي توازن الجسر الفيزيائي 3D</h1>
       <p id="loading-tip" class="subtitle">
         💡 نصيحة: استخدم إطارات SNOW المسننة على المسارات الجليدية لمنع الانزلاق الجانبي!
@@ -549,15 +549,16 @@
       <div id="progress-label">0% · ~11 MB مضغوطة</div>
       <div class="hints">
         <span class="hint">الحاسوب: WASD / الأسهم · H فرامل يدوية · Shift نيترو · Q/E ميلان بالجو · V كاميرا</span>
-        <span class="hint">الهاتف: لمس متعدد + تحكم كامل بالجو + سحب حر للكاميرا + لعب جماعي أونلاين</span>
+        <span class="hint">الهاتف: لمس متعدد + تحكم كامل بالجو + شقلبات + سحب حر للكاميرا + أونلاين</span>
       </div>
     </div>
 
-    <!-- Floating Arabic Multiplayer Trigger Button -->
+    <!-- Floating Arabic Multiplayer Trigger Button + Fullscreen Button -->
     <button id="mp-fab" type="button" aria-label="لعب جماعي أونلاين">
       <span class="mp-dot"></span>
       <span id="mp-fab-text">لعب جماعي أونلاين 🌐</span>
     </button>
+    <button id="fs-btn" type="button" aria-label="ملء الشاشة" style="position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:calc(50% + 108px);z-index:25;display:none;padding:9px 12px;border-radius:999px;border:1.5px solid rgba(255,255,255,0.28);background:rgba(11,29,52,0.82);color:#f4fbff;font-size:14px;font-weight:800;cursor:pointer;">⛶</button>
 
     <!-- Compact Race Standing / Ping Strip (shown while connected) -->
     <div id="mp-race-hud">
@@ -797,6 +798,14 @@
         window.SkyBridgeUI = {
           showFab: function () {
             fab.style.display = "flex";
+            const fsBtn = document.getElementById("fs-btn");
+            if (fsBtn && document.documentElement.requestFullscreen) {
+              fsBtn.style.display = "inline-flex";
+              fsBtn.onclick = () => {
+                if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+                else document.exitFullscreen().catch(() => {});
+              };
+            }
             const urlRoom = new URLSearchParams(window.location.search || "").get("room");
             if (urlRoom) {
               codeInput.value = urlRoom.toUpperCase();

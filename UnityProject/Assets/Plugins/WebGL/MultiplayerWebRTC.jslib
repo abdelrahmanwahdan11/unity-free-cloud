@@ -318,5 +318,11 @@ mergeInto(LibraryManager.library, {
     } catch (e) {
       return 0;
     }
+  },
+
+  MP_Vibrate: function (ms) {
+    try {
+      if (navigator && navigator.vibrate) navigator.vibrate(Math.max(5, Math.min(200, ms | 0)));
+    } catch (e) {}
   }
 });

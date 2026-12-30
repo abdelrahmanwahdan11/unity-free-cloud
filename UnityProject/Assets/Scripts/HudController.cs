@@ -381,10 +381,12 @@ namespace BridgeStunt
             {
                 int totalSec = Mathf.FloorToInt(elapsedTime);
                 int tenths = Mathf.FloorToInt((elapsedTime - totalSec) * 10f);
+                var st = gameManager != null ? gameManager.stuntTracker : null;
+                string scoreLine = st != null ? $"\nSCORE  {st.SessionScore}   BEST {st.BestScore}" : "";
                 victoryStatsText.text =
                     $"TIME   {totalSec / 60:00}:{totalSec % 60:00}.{tenths}\n" +
                     $"STARS  {stars} / {totalStars}   MEDALS {medals}/3\n" +
-                    $"BARRELS  {barrels}";
+                    $"BARRELS  {barrels}{scoreLine}";
             }
         }
 

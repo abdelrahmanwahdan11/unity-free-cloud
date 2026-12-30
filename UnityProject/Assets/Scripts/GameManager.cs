@@ -15,6 +15,7 @@ namespace BridgeStunt
         public LevelBuilder levelBuilder;
         public WeatherSystem weatherSystem;
         public MultiplayerSyncController multiplayerSync;
+        public StuntTracker stuntTracker;
 
         public float killY = -16f;
 
@@ -81,6 +82,7 @@ namespace BridgeStunt
             BarrelsKnocked = 0;
             ElapsedTime = 0f;
             _activeCheckpoint = -1;
+            if (stuntTracker != null) stuntTracker.ResetSession();
 
             if (levelBuilder != null)
             {
@@ -163,12 +165,14 @@ namespace BridgeStunt
         {
             StarsCollected++;
             if (audioSystem != null) audioSystem.PlayStar();
-            if (hud != null) hud.ShowToast($"STAR {StarsCollected}/{TotalStars}  +NITRO", 1.25f);
+            if (stuntTracker != null) stuntTracker.AwardStarBonus();
+            else if (hud != null) hud.ShowToast($"STAR {StarsCollected}/{TotalStars}  +NITRO", 1.25f);
         }
 
         public void RegisterBarrelKnocked()
         {
             BarrelsKnocked++;
+            if (stuntTracker != null) stuntTracker.AwardBarrelBonus();
         }
 
         public void ActivateCheckpoint(int index, Vector3 pos, Quaternion rot)
