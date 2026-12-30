@@ -4,5 +4,8 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Scenes/BridgeStunt.unity
+    guid: b93e43885b4032f60ac1b2c0391e94c6
   m_configObjects: {}

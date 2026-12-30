@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#0e2238" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b4b7a'/%3E%3Cpath d='M8 42h48v6H8z' fill='%23ffd34e'/%3E%3Cpath d='M16 36l6-12h20l6 12z' fill='%23ea4328'/%3E%3Ccircle cx='21' cy='38' r='5' fill='%23222'/%3E%3Ccircle cx='43' cy='38' r='5' fill='%23222'/%3E%3C/svg%3E" />
+    <title>تحدي توازن الجسر الفيزيائي 3D | SkyBridge Stunt</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-touch-callout: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #0e2238;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+        touch-action: none;
+        overscroll-behavior: none;
+      }
+
+      #unity-container {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100dvh;
+        background: linear-gradient(180deg, #1b4b7a 0%, #4b96c8 60%, #e7eef4 100%);
+      }
+
+      #unity-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        outline: none;
+      }
+
+      #loading-overlay {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        padding: 24px;
+        background: radial-gradient(circle at 50% 25%, #3f91ce 0%, #14355a 65%, #0c1f35 100%);
+        color: #f7fbff;
+        z-index: 20;
+        transition: opacity 0.45s ease, visibility 0.45s ease;
+      }
+
+      #loading-overlay.hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .badge {
+        padding: 5px 14px;
+        border-radius: 999px;
+        background: rgba(255, 194, 51, 0.18);
+        border: 1px solid rgba(255, 194, 51, 0.55);
+        color: #ffd369;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+      }
+
+      h1 {
+        font-size: clamp(22px, 4.5vw, 38px);
+        font-weight: 800;
+        text-align: center;
+        line-height: 1.3;
+        text-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+      }
+
+      .subtitle {
+        font-size: clamp(13px, 2.2vw, 16px);
+        color: rgba(235, 244, 255, 0.85);
+        text-align: center;
+        max-width: 520px;
+      }
+
+      .progress-wrap {
+        width: min(360px, 82vw);
+        height: 12px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        overflow: hidden;
+        box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.3);
+      }
+
+      #progress-fill {
+        width: 0%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #ff9900 0%, #ffd34e 55%, #37e5ff 100%);
+        transition: width 0.18s ease-out;
+      }
+
+      #progress-label {
+        font-size: 14px;
+        font-weight: 700;
+        color: #e6f3ff;
+        direction: ltr;
+      }
+
+      .hints {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        max-width: 540px;
+        margin-top: 6px;
+      }
+
+      .hint {
+        padding: 6px 12px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        font-size: 12px;
+        color: #dceeff;
+      }
+
+      #error-banner {
+        display: none;
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: 90vw;
+        padding: 12px 18px;
+        border-radius: 12px;
+        background: rgba(185, 28, 28, 0.94);
+        color: #fff;
+        font-size: 13px;
+        z-index: 30;
+        direction: ltr;
+        text-align: center;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="unity-container">
+      <canvas id="unity-canvas" tabindex="-1"></canvas>
+    </div>
+
+    <div id="loading-overlay">
+      <div class="badge">Unity 6.7 LTS · PhysX 3D · WebGL</div>
+      <h1>تحدي توازن الجسر الفيزيائي 3D</h1>
+      <p class="subtitle">
+        قد مركبة الدفع الرباعي فوق الجسور الخشبية المتأرجحة، اجمع النجوم العشر، وتجاوز المنصة المتحركة وبراميل الاصطدام حتى منصة النهاية!
+      </p>
+      <div class="progress-wrap">
+        <div id="progress-fill"></div>
+      </div>
+      <div id="progress-label">0%</div>
+      <div class="hints">
+        <span class="hint">الهاتف: أزرار اللمس المتعدد (توجيه / بنزين / فرامل / نيترو)</span>
+        <span class="hint">الحاسوب: WASD أو الأسهم · Shift/Space للنيترو · R للإعادة</span>
+      </div>
+    </div>
+
+    <div id="error-banner" role="alert"></div>
+
+    <script>
+      const canvas = document.querySelector("#unity-canvas");
+      const loadingOverlay = document.querySelector("#loading-overlay");
+      const progressFill = document.querySelector("#progress-fill");
+      const progressLabel = document.querySelector("#progress-label");
+      const errorBanner = document.querySelector("#error-banner");
+
+      function showError(msg) {
+        errorBanner.textContent = msg;
+        errorBanner.style.display = "block";
+      }
+
+      const buildUrl = "Build";
+      const loaderUrl = buildUrl + "/docs.loader.js";
+      const config = {
+        dataUrl: buildUrl + "/docs.data.unityweb",
+        frameworkUrl: buildUrl + "/docs.framework.js.unityweb",
+        codeUrl: buildUrl + "/docs.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "UnityFreeCloud",
+        productName: "SkyBridge Stunt 3D",
+        productVersion: "1.0.0",
+        showBanner: function (msg, type) {
+          if (type === "error") showError(msg);
+          else console.warn("[Unity]", type, msg);
+        },
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+        matchWebGLToCanvasSize: true,
+      };
+
+      const script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = () => {
+        createUnityInstance(canvas, config, (progress) => {
+          const pct = Math.min(100, Math.round(progress * 100));
+          progressFill.style.width = pct + "%";
+          progressLabel.textContent = pct + "%";
+        })
+          .then(() => {
+            progressFill.style.width = "100%";
+            progressLabel.textContent = "100%";
+            loadingOverlay.classList.add("hidden");
+            canvas.focus();
+          })
+          .catch((message) => {
+            showError("Failed to start Unity WebGL: " + message);
+          });
+      };
+      script.onerror = () => {
+        showError("Could not load Unity WebGL loader script: " + loaderUrl);
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>
