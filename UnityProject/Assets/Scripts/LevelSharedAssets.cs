@@ -53,5 +53,19 @@ namespace BridgeStunt
         public Material[] envBeaconPostMats;
         public Mesh envStarMesh;
         public Material[] envStarMats;
+
+        [Header("v5.0 Advanced Stunt Pack Meshes")]
+        public Mesh advLaserGateMesh;
+        public Material[] advLaserGateMats;
+        public Mesh advLaserBeamsMesh;
+        public Material advLaserBeamsMat;
+        public Mesh advWindTurbineMesh;
+        public Material[] advWindTurbineMats;
+        public Mesh advTurbineBladesMesh;
+        public Material[] advTurbineBladesMats;
+        public Mesh advHydraulicBridgeMesh;
+        public Material[] advHydraulicBridgeMats;
+        public Mesh advNeonRampMesh;
+        public Material[] advNeonRampMats;
     }
 }

@@ -24,7 +24,7 @@ namespace BridgeStunt.Editor
         private const string TexDir = GenDir + "/Textures";
         private const string MatDir = GenDir + "/Materials";
         private const string ScenePath = "Assets/Scenes/BridgeStunt.unity";
-        private const string BuildVersion = "4.0.0";
+        private const string BuildVersion = "5.0.0";
 
         private class AssetRefs
         {
@@ -102,6 +102,20 @@ namespace BridgeStunt.Editor
             public Material[] envBeaconPostMats;
             public Mesh envStarMesh;
             public Material[] envStarMats;
+
+            // v5.0 Advanced Stunt Pack
+            public Mesh advLaserGateMesh;
+            public Material[] advLaserGateMats;
+            public Mesh advLaserBeamsMesh;
+            public Material advLaserBeamsMat;
+            public Mesh advWindTurbineMesh;
+            public Material[] advWindTurbineMats;
+            public Mesh advTurbineBladesMesh;
+            public Material[] advTurbineBladesMats;
+            public Mesh advHydraulicBridgeMesh;
+            public Material[] advHydraulicBridgeMats;
+            public Mesh advNeonRampMesh;
+            public Material[] advNeonRampMats;
         }
 
         [MenuItem("BridgeStunt/Build Scene Only")]
@@ -113,7 +127,7 @@ namespace BridgeStunt.Editor
             BuildScene(assets);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[WebGLBuilder] v4.0 WebRTC Multiplayer + Blender PBR Scene saved to " + ScenePath);
+            Debug.Log("[WebGLBuilder] v5.0 Pro Physics + 60FPS Mobile + Advanced Blender Pack saved to " + ScenePath);
         }
 
         [MenuItem("BridgeStunt/Build All & Export WebGL")]
@@ -542,10 +556,26 @@ namespace BridgeStunt.Editor
             shared.envBeaconPostMats = assets.envBeaconPostMats;
             shared.envStarMesh = assets.envStarMesh;
             shared.envStarMats = assets.envStarMats;
+            shared.advLaserGateMesh = assets.advLaserGateMesh;
+            shared.advLaserGateMats = assets.advLaserGateMats;
+            shared.advLaserBeamsMesh = assets.advLaserBeamsMesh;
+            shared.advLaserBeamsMat = assets.advLaserBeamsMat;
+            shared.advWindTurbineMesh = assets.advWindTurbineMesh;
+            shared.advWindTurbineMats = assets.advWindTurbineMats;
+            shared.advTurbineBladesMesh = assets.advTurbineBladesMesh;
+            shared.advTurbineBladesMats = assets.advTurbineBladesMats;
+            shared.advHydraulicBridgeMesh = assets.advHydraulicBridgeMesh;
+            shared.advHydraulicBridgeMats = assets.advHydraulicBridgeMats;
+            shared.advNeonRampMesh = assets.advNeonRampMesh;
+            shared.advNeonRampMats = assets.advNeonRampMats;
 
             var builder = sysGo.AddComponent<LevelBuilder>();
             builder.assets = shared;
             builder.levelRoot = levelRootGo.transform;
+
+            var pool = sysGo.AddComponent<ParticlePool>();
+            pool.additiveMat = assets.particleAdditive;
+            pool.alphaMat = assets.particleAlpha;
 
             var audioSys = sysGo.AddComponent<ProceduralAudio>();
             audioSys.truck = truck;
@@ -636,6 +666,31 @@ namespace BridgeStunt.Editor
             var dustL = CreateDustTrail(visuals, new Vector3(-0.98f, -0.25f, -1.45f), assets.particleAlpha);
             var dustR = CreateDustTrail(visuals, new Vector3(0.98f, -0.25f, -1.45f), assets.particleAlpha);
 
+            // 4-wheel dynamic skid marks (TrailRenderer)
+            var skidList = new List<TrailRenderer>();
+            Vector3[] sPos = {
+                new Vector3(-1.02f, -0.34f, 1.25f),
+                new Vector3(1.02f, -0.34f, 1.25f),
+                new Vector3(-1.02f, -0.34f, -1.25f),
+                new Vector3(1.02f, -0.34f, -1.25f),
+            };
+            for (int si = 0; si < 4; si++)
+            {
+                var stGo = new GameObject("Skid_" + si);
+                stGo.transform.SetParent(root.transform, false);
+                stGo.transform.localPosition = sPos[si];
+                var tr = stGo.AddComponent<TrailRenderer>();
+                tr.time = 1.6f;
+                tr.minVertexDistance = 0.25f;
+                tr.startWidth = 0.34f;
+                tr.endWidth = 0.28f;
+                tr.emitting = false;
+                tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                tr.receiveShadows = false;
+                if (assets.particleAlpha != null) tr.sharedMaterial = assets.particleAlpha;
+                skidList.Add(tr);
+            }
+
             var wcRoot = new GameObject("WheelColliders").transform;
             wcRoot.SetParent(root.transform, false);
             var wmRoot = new GameObject("WheelMeshes").transform;
@@ -703,6 +758,7 @@ namespace BridgeStunt.Editor
             controller.headlightSpots = new[] { spotL, spotR };
             controller.nitroFlames = new[] { flameL, flameR };
             controller.dustTrails = new[] { dustL, dustR };
+            controller.skidTrails = skidList.ToArray();
 
             return controller;
         }
@@ -1026,6 +1082,9 @@ namespace BridgeStunt.Editor
             SetRect(gearTxt.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-14f, -16f), new Vector2(52f, 34f));
             hud.speedFillBar = CreateBar(speedPanel, "SpeedBar", new Vector2(22f, -64f), new Vector2(160f, 7f), new Color(0.20f, 0.90f, 1.0f), assets.roundedRectSprite);
             hud.nitroFillBar = CreateBar(speedPanel, "NitroBar", new Vector2(22f, -76f), new Vector2(160f, 7f), new Color(0.96f, 0.66f, 0.14f), assets.roundedRectSprite);
+            var assistTxt = CreateUiText(speedPanel, "Assist", "", 11, FontStyle.Bold, TextAnchor.MiddleRight, new Color(0.28f, 0.96f, 0.85f), assets.uiFont);
+            SetRect(assistTxt.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-18f, -45f), new Vector2(78f, 16f));
+            hud.assistText = assistTxt;
             hud.speedValueText = spdTxt;
             hud.gearText = gearTxt;
 
@@ -1100,6 +1159,11 @@ namespace BridgeStunt.Editor
             hud.gasBtn.GetComponentInChildren<Text>().rectTransform.anchoredPosition = new Vector2(0f, -18f);
             AddIconOverlay(hud.gasBtn.transform, assets.arrowUpSprite, new Vector2(0f, 26f), new Vector2(34f, 30f));
             hud.nitroBtn = CreateHoldButton(rightGroup, "NitroBtn", "NITRO", 20, new Vector2(124f, 138f), new Vector2(122f, 66f), new Color(0.95f, 0.56f, 0.08f, 0.54f), new Color(0.14f, 0.92f, 1.0f, 0.95f), assets.roundedRectSprite, assets.uiFont, new Vector2(0f, 0f));
+            hud.handbrakeBtn = CreateHoldButton(rightGroup, "DriftBtn", "DRIFT", 17, new Vector2(0f, 114f), new Vector2(108f, 62f), new Color(0.18f, 0.36f, 0.68f, 0.54f), new Color(0.22f, 0.88f, 1.0f, 0.95f), assets.roundedRectSprite, assets.uiFont, new Vector2(0f, 0f));
+            var flipBtn = CreateActionButton(safeRt, "FlipBtn", "FLIP", new Vector2(-22f, -72f), new Vector2(92f, 40f), new Color(0.96f, 0.62f, 0.12f, 0.95f), assets);
+            SetRect(flipBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-22f, -72f), new Vector2(92f, 40f));
+            flipBtn.gameObject.SetActive(false);
+            hud.flipBtn = flipBtn;
 
             // --- LEVEL SELECT MODAL (50 LEVELS) ---
             BuildLevelSelectModal(safeRt, assets, hud);
@@ -1526,6 +1590,30 @@ namespace BridgeStunt.Editor
             r.envStarMesh            = FindMesh(envFbx, "Env_StarPickup");
             r.envStarMats            = new[] { envGold };
 
+            // v5.0 Advanced Stunt Pack (Laser Gate, Wind Turbine, Hydraulic Bridge, Neon Ramp)
+            var advFbx = AssetDatabase.LoadAssetAtPath<GameObject>($"{bDir}/Advanced_Stunt_Pack.fbx");
+            if (advFbx != null)
+            {
+                var advSteel  = BMat("AdvB_Steel",  m => { m.color = new Color(0.20f, 0.24f, 0.30f); m.SetFloat("_Metallic", 0.82f); m.SetFloat("_Glossiness", 0.56f); });
+                var advWhite  = BMat("AdvB_White",  m => { m.color = new Color(0.88f, 0.91f, 0.95f); m.SetFloat("_Metallic", 0.30f); m.SetFloat("_Glossiness", 0.65f); });
+                var advHazard = BMat("AdvB_Hazard", m => { m.color = new Color(0.98f, 0.72f, 0.08f); m.SetFloat("_Metallic", 0.22f); m.SetFloat("_Glossiness", 0.50f); m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", new Color(0.98f, 0.66f, 0.05f) * 0.45f); });
+                var advLaser  = BMat("AdvB_Laser",  m => { m.color = new Color(1.0f, 0.08f, 0.14f); m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", new Color(1.0f, 0.08f, 0.16f) * 3.4f); });
+                var advCyan   = BMat("AdvB_Cyan",   m => { m.color = new Color(0.10f, 0.90f, 1.0f); m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", new Color(0.10f, 0.92f, 1.0f) * 2.8f); });
+
+                r.advLaserGateMesh       = FindMesh(advFbx, "Adv_LaserGate");
+                r.advLaserGateMats       = new[] { advSteel, advCyan, advHazard };
+                r.advLaserBeamsMesh      = FindMesh(advFbx, "Adv_LaserBeams");
+                r.advLaserBeamsMat       = advLaser;
+                r.advWindTurbineMesh     = FindMesh(advFbx, "Adv_WindTurbine");
+                r.advWindTurbineMats     = new[] { advWhite, advSteel, advHazard };
+                r.advTurbineBladesMesh   = FindMesh(advFbx, "Adv_TurbineBlades");
+                r.advTurbineBladesMats   = new[] { advWhite, advSteel, advLaser };
+                r.advHydraulicBridgeMesh = FindMesh(advFbx, "Adv_HydraulicBridge");
+                r.advHydraulicBridgeMats = new[] { advSteel, advHazard, advCyan };
+                r.advNeonRampMesh        = FindMesh(advFbx, "Adv_NeonRamp");
+                r.advNeonRampMats        = new[] { advSteel, advHazard, advCyan };
+                Debug.Log("[WebGLBuilder] Loaded v5.0 Advanced_Stunt_Pack meshes cleanly!");
+            }
             Debug.Log("[WebGLBuilder] Loaded all Blender PBR truck & environment meshes successfully!");
         }
 

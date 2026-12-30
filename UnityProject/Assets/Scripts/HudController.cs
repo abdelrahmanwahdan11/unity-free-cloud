@@ -52,6 +52,9 @@ namespace BridgeStunt
         public TouchButton brakeBtn;
         public TouchButton gasBtn;
         public TouchButton nitroBtn;
+        public TouchButton handbrakeBtn;
+        public Button flipBtn;
+        public Text assistText;
 
         [Header("Action Buttons")]
         public Button retryBtn;
@@ -97,6 +100,8 @@ namespace BridgeStunt
             if (brakeBtn != null) brakeBtn.OnStateChanged = v => { if (truck != null) truck.TouchBrake = v; };
             if (gasBtn != null) gasBtn.OnStateChanged = v => { if (truck != null) truck.TouchGas = v; };
             if (nitroBtn != null) nitroBtn.OnStateChanged = v => { if (truck != null) truck.TouchNitro = v; };
+            if (handbrakeBtn != null) handbrakeBtn.OnStateChanged = v => { if (truck != null) truck.TouchHandbrake = v; };
+            if (flipBtn != null) flipBtn.onClick.AddListener(() => { if (truck != null) truck.TriggerFlipRecovery(); });
 
             if (retryBtn != null) retryBtn.onClick.AddListener(() => { if (gameManager != null) gameManager.RestartGame(); });
             if (checkpointBtn != null) checkpointBtn.onClick.AddListener(() => { if (gameManager != null) gameManager.RespawnAtCheckpoint(); });
@@ -192,6 +197,18 @@ namespace BridgeStunt
                 if (gearText != null)
                 {
                     gearText.text = truck.CurrentGear == -1 ? "R" : (truck.CurrentGear == 0 ? "N" : "D" + truck.CurrentGear);
+                }
+                if (assistText != null)
+                {
+                    if (truck.IsHandbrakeActive) assistText.text = "DRIFT";
+                    else if (truck.IsAbsActive) assistText.text = "ABS";
+                    else if (truck.IsTcsActive) assistText.text = "TCS";
+                    else if (!truck.IsGrounded) assistText.text = "AIR";
+                    else assistText.text = "";
+                }
+                if (flipBtn != null && flipBtn.gameObject.activeSelf != truck.IsFlipped)
+                {
+                    flipBtn.gameObject.SetActive(truck.IsFlipped);
                 }
             }
 

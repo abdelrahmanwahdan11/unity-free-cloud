@@ -190,15 +190,17 @@ namespace BridgeStunt
                         float crLen = 22f;
                         CreateSolidDeck(trackT, $"CraneDeck_{s}", new Vector3(0f, cursorY - 0.5f, cursorZ + crLen * 0.5f), new Vector3(Mathf.Max(9.5f, padW - 0.8f), 1.0f, crLen), deckMat, trimMat, deckPhys, deckSurface, true);
                         CreateRotatingCrane(trackT, $"Crane_{s}", new Vector3(0f, cursorY + 1.05f, cursorZ + crLen * 0.5f), Mathf.Min(padW - 1.2f, 9.6f), (rng.Next(2) == 0 ? 1f : -1f) * (24f + subIdx * 2.1f));
+                        CreateLaserGate(trackT, $"Laser_{s}", new Vector3(0f, cursorY, cursorZ + 4.0f), 4.6f - subIdx * 0.08f, s * 1.1f);
                         starSpots.Add(new Vector3(0f, cursorY + 1.55f, cursorZ + crLen * 0.5f));
                         cursorZ += crLen;
                         break;
 
-                    case 5: // Hydraulic Moving Pistons
+                    case 5: // Hydraulic Moving Pistons + Timed Hydraulic Bridge Gate
                         float pisLen = 24f;
                         CreateSolidDeck(trackT, $"PistonDeck_{s}", new Vector3(0f, cursorY - 0.5f, cursorZ + pisLen * 0.5f), new Vector3(padW, 1.0f, pisLen), deckMat, trimMat, deckPhys, deckSurface, true);
                         CreatePiston(trackT, $"PistonA_{s}", new Vector3(-2.5f, cursorY + 0.9f, cursorZ + 7.5f), new Vector3(4.5f, 0f, 0f), 3.4f - subIdx * 0.08f, 0f);
                         CreatePiston(trackT, $"PistonB_{s}", new Vector3(2.5f, cursorY + 0.9f, cursorZ + 16.5f), new Vector3(-4.5f, 0f, 0f), 3.2f - subIdx * 0.08f, 1.57f);
+                        CreateHydraulicLeafDecor(trackT, $"HydBridge_{s}", new Vector3(0f, cursorY + 0.05f, cursorZ + 12f), 7.8f, s * 0.9f);
                         starSpots.Add(new Vector3(0f, cursorY + 1.5f, cursorZ + 12f));
                         cursorZ += pisLen;
                         break;
@@ -216,12 +218,21 @@ namespace BridgeStunt
                         cursorZ += bCount * bLen;
                         break;
 
-                    case 7: // High-Speed Jump Kicker + Aerial Fire Ring
+                    case 7: // High-Speed Illuminated Neon Jump Kicker + Aerial Fire Ring
                         float appLen = 10f;
                         CreateSolidDeck(trackT, $"JumpApp_{s}", new Vector3(0f, cursorY - 0.5f, cursorZ + appLen * 0.5f), new Vector3(padW, 1.0f, appLen), deckMat, trimMat, deckPhys, deckSurface, true);
                         CreateBoostPad(trackT, $"Boost_{s}", new Vector3(0f, cursorY + 0.03f, cursorZ + 4.5f), new Vector3(4.2f, 0.08f, 5.5f));
                         cursorZ += appLen;
                         CreateSlopeDeck(trackT, $"Kicker_{s}", new Vector3(0f, cursorY, cursorZ), new Vector3(0f, cursorY + 2.1f, cursorZ + 8.5f), 8.2f, 0.7f, bridgeMat, trimMat, deckPhys, bridgeSurface);
+                        if (assets.advNeonRampMesh != null)
+                        {
+                            var nr = new GameObject($"NeonRampVis_{s}");
+                            nr.transform.SetParent(trackT, false);
+                            nr.transform.position = new Vector3(0f, cursorY - 0.05f, cursorZ + 4.25f);
+                            nr.transform.localScale = new Vector3(1.0f, 0.70f, 0.80f);
+                            nr.AddComponent<MeshFilter>().sharedMesh = assets.advNeonRampMesh;
+                            nr.AddComponent<MeshRenderer>().sharedMaterials = assets.advNeonRampMats;
+                        }
                         cursorZ += 8.5f;
                         float gap = 8.5f + rng.Next(4);
                         CreateFireRing(trackT, $"FireRing_{s}", new Vector3(0f, cursorY + 4.1f, cursorZ + gap * 0.5f));
@@ -232,11 +243,11 @@ namespace BridgeStunt
                         cursorZ += 12f;
                         break;
 
-                    case 8: // Magnetic Boost Gate + Swinging Pendulum Alley
+                    case 8: // Magnetic Boost Gate + Laser Barrier + Swinging Pendulum Alley
                         float gLen = 26f;
                         CreateSolidDeck(trackT, $"LegendAlley_{s}", new Vector3(0f, cursorY - 0.5f, cursorZ + gLen * 0.5f), new Vector3(segWidth + 1.8f, 1.0f, gLen), deckMat, trimMat, deckPhys, deckSurface, true);
                         CreateBoostPad(trackT, $"MagGate_{s}", new Vector3(0f, cursorY + 0.03f, cursorZ + 4.0f), new Vector3(4.4f, 0.08f, 5.0f));
-                        CreateArchGate(trackT, $"MagArch_{s}", new Vector3(0f, cursorY, cursorZ + 4.0f), segWidth + 0.8f, 4.8f, assets.truckDark, assets.boostPad);
+                        CreateLaserGate(trackT, $"MagLaser_{s}", new Vector3(0f, cursorY, cursorZ + 4.0f), 4.2f, s * 0.7f);
                         CreatePendulumHammer(trackT, $"HammerA_{s}", new Vector3(0f, cursorY + 7.2f, cursorZ + 12f), 5.6f, 1.55f + subIdx * 0.08f, 0f);
                         CreatePendulumHammer(trackT, $"HammerB_{s}", new Vector3(0f, cursorY + 7.2f, cursorZ + 20f), 5.6f, 1.55f + subIdx * 0.08f, 2.2f);
                         starSpots.Add(new Vector3(0f, cursorY + 1.5f, cursorZ + 16f));
@@ -291,8 +302,17 @@ namespace BridgeStunt
                 CreateStarPickup(starsT, $"Star_{i + 1}", starSpots[i]);
             }
 
-            // World-themed clouds & floating sky islands
+            // World-themed clouds, floating sky islands & giant rotating Blender wind turbines
             BuildSkyDecor(decorT, rng, archZ + 50f, world);
+            if (assets.advWindTurbineMesh != null && assets.advTurbineBladesMesh != null)
+            {
+                float[] tZs = { 38f, Mathf.Lerp(40f, archZ, 0.52f), archZ - 14f };
+                for (int ti = 0; ti < tZs.Length; ti++)
+                {
+                    float side = (ti % 2 == 0) ? 1f : -1f;
+                    CreateWindTurbine(decorT, $"WindTurbine_{ti}", new Vector3(side * 22f, -7.5f, tZs[ti]), side > 0 ? 180f : 0f, 62f + ti * 14f);
+                }
+            }
 
             // Static Batching for non-moving decks, slopes & curbs (reduces mobile WebGL draw calls)
             if (_staticBatchList.Count > 0)
@@ -1061,6 +1081,69 @@ namespace BridgeStunt
                 cap.GetComponent<Renderer>().sharedMaterial = assets.cloud;
                 Destroy(cap.GetComponent<Collider>());
             }
+        }
+
+        private void CreateLaserGate(Transform parent, string name, Vector3 basePos, float cycleSec, float phase)
+        {
+            if (assets.advLaserGateMesh == null) return;
+            var gate = new GameObject(name);
+            gate.transform.SetParent(parent, false);
+            gate.transform.position = basePos;
+            gate.AddComponent<MeshFilter>().sharedMesh = assets.advLaserGateMesh;
+            gate.AddComponent<MeshRenderer>().sharedMaterials = assets.advLaserGateMats;
+
+            if (assets.advLaserBeamsMesh != null)
+            {
+                var beams = new GameObject("Beams");
+                beams.transform.SetParent(gate.transform, false);
+                beams.AddComponent<MeshFilter>().sharedMesh = assets.advLaserBeamsMesh;
+                beams.AddComponent<MeshRenderer>().sharedMaterial = assets.advLaserBeamsMat;
+
+                var col = gate.AddComponent<BoxCollider>();
+                col.isTrigger = true;
+                col.center = new Vector3(0f, 2.4f, 0f);
+                col.size = new Vector3(9.0f, 3.6f, 0.7f);
+
+                var lg = gate.AddComponent<LaserGate>();
+                lg.beamsObject = beams;
+                lg.cycleDuration = cycleSec;
+                lg.phaseOffset = phase;
+            }
+        }
+
+        private void CreateHydraulicLeafDecor(Transform parent, string name, Vector3 pivotPos, float width, float phase)
+        {
+            if (assets.advHydraulicBridgeMesh == null) return;
+            var leaf = new GameObject(name);
+            leaf.transform.SetParent(parent, false);
+            leaf.transform.position = pivotPos + new Vector3(0f, 0.04f, -4.6f);
+            leaf.AddComponent<MeshFilter>().sharedMesh = assets.advHydraulicBridgeMesh;
+            leaf.AddComponent<MeshRenderer>().sharedMaterials = assets.advHydraulicBridgeMats;
+            leaf.AddComponent<BoxCollider>().size = new Vector3(width, 0.52f, 9.2f);
+            leaf.GetComponent<BoxCollider>().center = new Vector3(0f, -0.25f, 4.6f);
+            leaf.AddComponent<TrackSurface>().surfaceType = SurfaceType.Metal;
+            var hb = leaf.AddComponent<HydraulicBridge>();
+            hb.maxOpenAngleDeg = 38f;
+            hb.cycleDuration = 7.4f;
+            hb.phaseOffset = phase;
+        }
+
+        private void CreateWindTurbine(Transform parent, string name, Vector3 basePos, float yawDeg, float bladeSpeed)
+        {
+            var tower = new GameObject(name);
+            tower.transform.SetParent(parent, false);
+            tower.transform.position = basePos;
+            tower.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
+            tower.AddComponent<MeshFilter>().sharedMesh = assets.advWindTurbineMesh;
+            tower.AddComponent<MeshRenderer>().sharedMaterials = assets.advWindTurbineMats;
+
+            var blades = new GameObject("RotorBlades");
+            blades.transform.SetParent(tower.transform, false);
+            blades.transform.localPosition = new Vector3(0f, 16.0f, -1.05f);
+            blades.AddComponent<MeshFilter>().sharedMesh = assets.advTurbineBladesMesh;
+            blades.AddComponent<MeshRenderer>().sharedMaterials = assets.advTurbineBladesMats;
+            var rot = blades.AddComponent<WindTurbineRotor>();
+            rot.degreesPerSecond = bladeSpeed;
         }
     }
 }

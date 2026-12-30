@@ -100,6 +100,7 @@ namespace BridgeStunt
             WeatherType defWeather = WorldMeta.GetDefaultWeather(world, CurrentLevel);
             if (weatherSystem != null)
             {
+                weatherSystem.CurrentWorld = world;
                 weatherSystem.BaseWindStrength = levelBuilder != null ? levelBuilder.RecommendedWindStrength : 0f;
                 weatherSystem.ApplyWeather(defWeather);
             }

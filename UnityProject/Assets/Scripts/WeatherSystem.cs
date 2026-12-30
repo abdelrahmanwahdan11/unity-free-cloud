@@ -53,6 +53,8 @@ namespace BridgeStunt
             }
         }
 
+        public WorldTheme CurrentWorld { get; set; } = WorldTheme.SkyBridges;
+
         public void ApplyWeather(WeatherType weather)
         {
             CurrentWeather = weather;
@@ -90,10 +92,20 @@ namespace BridgeStunt
             switch (weather)
             {
                 case WeatherType.ClearDay:
-                    ConfigureSky(0.58f, new Color(0.30f, 0.62f, 0.98f), new Color(0.84f, 0.91f, 0.98f), 1.12f);
-                    ConfigureSun(new Color(1.0f, 0.96f, 0.88f), 1.28f, 0.72f);
-                    ConfigureAmbient(new Color(0.56f, 0.74f, 0.96f), new Color(0.78f, 0.85f, 0.92f), new Color(0.45f, 0.43f, 0.38f));
-                    ConfigureFog(new Color(0.76f, 0.87f, 0.97f), 0.0024f);
+                    if (CurrentWorld == WorldTheme.Industrial)
+                    {
+                        ConfigureSky(0.76f, new Color(0.54f, 0.56f, 0.62f), new Color(0.88f, 0.72f, 0.52f), 1.08f);
+                        ConfigureSun(new Color(1.0f, 0.86f, 0.68f), 1.24f, 0.74f);
+                        ConfigureAmbient(new Color(0.68f, 0.64f, 0.58f), new Color(0.82f, 0.72f, 0.58f), new Color(0.42f, 0.36f, 0.30f));
+                        ConfigureFog(new Color(0.84f, 0.76f, 0.64f), 0.0032f);
+                    }
+                    else
+                    {
+                        ConfigureSky(0.58f, new Color(0.30f, 0.62f, 0.98f), new Color(0.84f, 0.91f, 0.98f), 1.12f);
+                        ConfigureSun(new Color(1.0f, 0.96f, 0.88f), 1.28f, 0.72f);
+                        ConfigureAmbient(new Color(0.56f, 0.74f, 0.96f), new Color(0.78f, 0.85f, 0.92f), new Color(0.45f, 0.43f, 0.38f));
+                        ConfigureFog(new Color(0.76f, 0.87f, 0.97f), 0.0024f);
+                    }
                     break;
 
                 case WeatherType.HeavyRain:
@@ -104,17 +116,27 @@ namespace BridgeStunt
                     break;
 
                 case WeatherType.SnowFog:
-                    ConfigureSky(0.72f, new Color(0.72f, 0.82f, 0.92f), new Color(0.88f, 0.92f, 0.96f), 1.05f);
-                    ConfigureSun(new Color(0.90f, 0.95f, 1.0f), 0.88f, 0.42f);
-                    ConfigureAmbient(new Color(0.70f, 0.78f, 0.88f), new Color(0.80f, 0.86f, 0.92f), new Color(0.58f, 0.64f, 0.72f));
-                    ConfigureFog(new Color(0.84f, 0.90f, 0.95f), 0.0175f);
+                    ConfigureSky(0.72f, new Color(0.68f, 0.84f, 0.96f), new Color(0.88f, 0.94f, 0.98f), 1.08f);
+                    ConfigureSun(new Color(0.88f, 0.95f, 1.0f), 0.92f, 0.42f);
+                    ConfigureAmbient(new Color(0.66f, 0.80f, 0.92f), new Color(0.80f, 0.88f, 0.96f), new Color(0.56f, 0.64f, 0.76f));
+                    ConfigureFog(new Color(0.82f, 0.90f, 0.97f), 0.0165f);
                     break;
 
                 case WeatherType.NeonNight:
-                    ConfigureSky(0.30f, new Color(0.05f, 0.07f, 0.19f), new Color(0.09f, 0.06f, 0.18f), 0.42f);
-                    ConfigureSun(new Color(0.52f, 0.62f, 1.0f), 0.34f, 0.55f);
-                    ConfigureAmbient(new Color(0.14f, 0.18f, 0.38f), new Color(0.22f, 0.14f, 0.36f), new Color(0.07f, 0.08f, 0.16f));
-                    ConfigureFog(new Color(0.07f, 0.08f, 0.20f), 0.0052f);
+                    if (CurrentWorld == WorldTheme.LegendGauntlet)
+                    {
+                        ConfigureSky(0.34f, new Color(0.10f, 0.06f, 0.26f), new Color(0.18f, 0.06f, 0.24f), 0.46f);
+                        ConfigureSun(new Color(0.64f, 0.56f, 1.0f), 0.38f, 0.56f);
+                        ConfigureAmbient(new Color(0.20f, 0.14f, 0.42f), new Color(0.28f, 0.12f, 0.38f), new Color(0.08f, 0.06f, 0.16f));
+                        ConfigureFog(new Color(0.10f, 0.07f, 0.24f), 0.0052f);
+                    }
+                    else
+                    {
+                        ConfigureSky(0.30f, new Color(0.05f, 0.07f, 0.19f), new Color(0.09f, 0.06f, 0.18f), 0.42f);
+                        ConfigureSun(new Color(0.52f, 0.62f, 1.0f), 0.34f, 0.55f);
+                        ConfigureAmbient(new Color(0.14f, 0.18f, 0.38f), new Color(0.22f, 0.14f, 0.36f), new Color(0.07f, 0.08f, 0.16f));
+                        ConfigureFog(new Color(0.07f, 0.08f, 0.20f), 0.0052f);
+                    }
                     break;
             }
         }

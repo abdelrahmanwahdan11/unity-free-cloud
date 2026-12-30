@@ -56,6 +56,7 @@ namespace BridgeStunt
         public Light[] headlightSpots;
         public ParticleSystem[] nitroFlames;
         public ParticleSystem[] dustTrails;
+        public TrailRenderer[] skidTrails;
 
         [Header("Tuning")]
         public float maxMotorTorque = 4200f;
@@ -84,6 +85,10 @@ namespace BridgeStunt
         public bool IsNitroActive { get; private set; }
         public bool IsGrounded { get; private set; }
         public bool IsBraking { get; private set; }
+        public bool IsAbsActive { get; private set; }
+        public bool IsTcsActive { get; private set; }
+        public bool IsHandbrakeActive { get; private set; }
+        public bool IsFlipped { get; private set; }
         public int CurrentGear { get; private set; } = 1; // -1 = R, 0 = N, 1..5 = D
         public bool ControlsLocked { get; set; }
         public TireType CurrentTire { get; private set; } = TireType.AllTerrain;
@@ -96,6 +101,9 @@ namespace BridgeStunt
         public bool TouchLeft { get; set; }
         public bool TouchRight { get; set; }
         public bool TouchNitro { get; set; }
+        public bool TouchHandbrake { get; set; }
+        public bool TouchPitchUp { get; set; }
+        public bool TouchPitchDown { get; set; }
 
         private Rigidbody _rb;
         private TireSpec _tireSpec;
@@ -104,6 +112,12 @@ namespace BridgeStunt
         private float _steerInput;
         private bool _brakeHeld;
         private bool _nitroInput;
+        private bool _handbrakeInput;
+        private bool _wasHandbrake;
+        private float _airRollInput;
+        private float _airPitchInput;
+        private float _lastSparkTime;
+        private bool _wasGroundedPrev = true;
         private float _externalBoostTimer;
         private MaterialPropertyBlock _lightPropBlock;
         private MaterialPropertyBlock _tirePropBlock;
@@ -194,6 +208,10 @@ namespace BridgeStunt
             float motorTorque = 0f;
             float brakeTorque = 0f;
             IsBraking = false;
+            IsAbsActive = false;
+            IsTcsActive = false;
+            IsHandbrakeActive = _handbrakeInput;
+            IsFlipped = Vector3.Dot(transform.up, Vector3.up) < 0.45f;
 
             if (_throttleInput > 0.05f)
             {
@@ -230,8 +248,39 @@ namespace BridgeStunt
                 IsBraking = true;
             }
 
+            // TCS (Traction Control) cuts excess motor torque on slip unless drifting with handbrake
+            if (IsGrounded && motorTorque > 200f && CurrentSlipIntensity > 0.52f && !_handbrakeInput)
+            {
+                IsTcsActive = true;
+                motorTorque *= Mathf.Lerp(1.0f, 0.46f, Mathf.Clamp01((CurrentSlipIntensity - 0.52f) / 0.45f));
+            }
+            // ABS modulates brake torque to prevent wheel lockup during hard braking
+            if (IsGrounded && IsBraking && CurrentSpeedKmh > 14f && CurrentSlipIntensity > 0.48f && !_handbrakeInput)
+            {
+                IsAbsActive = true;
+                brakeTorque *= (Mathf.Sin(Time.fixedTime * 38f) > 0f) ? 1.0f : 0.35f;
+            }
+
             SetAllMotorTorque(motorTorque);
             SetAllBrakeTorque(brakeTorque);
+
+            // Handbrake / Drift: lock rear axle and loosen rear lateral grip
+            if (_handbrakeInput)
+            {
+                if (rearLeftCollider != null) rearLeftCollider.brakeTorque = maxBrakeTorque * 1.85f;
+                if (rearRightCollider != null) rearRightCollider.brakeTorque = maxBrakeTorque * 1.85f;
+                SetRearSidewaysStiffnessScale(0.42f);
+                if (IsGrounded && CurrentSpeedKmh > 18f && Time.time - _lastSparkTime > 0.16f && ParticlePool.Instance != null)
+                {
+                    _lastSparkTime = Time.time;
+                    ParticlePool.Instance.PlaySparks(transform.position - transform.forward * 1.3f, new Color(1f, 0.84f, 0.32f), 6);
+                }
+            }
+            else if (_wasHandbrake)
+            {
+                ApplyWheelPhysics(CurrentSurface, 1.0f, true);
+            }
+            _wasHandbrake = _handbrakeInput;
 
             // Crisp grounded drive assist scaled lightly by grip so ice/rain still feels slippery!
             if (IsGrounded && Mathf.Abs(_throttleInput) > 0.05f && CurrentSpeedKmh < effectiveMaxSpeed)
@@ -250,16 +299,26 @@ namespace BridgeStunt
             if (!IsGrounded)
             {
                 Vector3 angVel = _rb.angularVelocity;
-                _rb.angularVelocity = Vector3.Lerp(angVel, new Vector3(angVel.x * 0.85f, angVel.y * 0.82f, angVel.z * 0.76f), Time.fixedDeltaTime * 2f);
+                _rb.angularVelocity = Vector3.Lerp(angVel, new Vector3(angVel.x * 0.88f, angVel.y * 0.84f, angVel.z * 0.80f), Time.fixedDeltaTime * 1.6f);
+                // Full Pro Air Pitch & Roll Control for clean ramp landings
+                float pitchCmd = _airPitchInput;
+                float rollCmd = _airRollInput;
+                if (Mathf.Abs(pitchCmd) > 0.05f)
+                    _rb.AddTorque(transform.right * (pitchCmd * 9800f), ForceMode.Force);
+                if (Mathf.Abs(rollCmd) > 0.05f)
+                    _rb.AddTorque(-transform.forward * (rollCmd * 8200f), ForceMode.Force);
                 if (Mathf.Abs(_steerInput) > 0.1f)
-                {
-                    _rb.AddTorque(Vector3.up * (_steerInput * 1350f), ForceMode.Force);
-                }
+                    _rb.AddTorque(Vector3.up * (_steerInput * 1650f), ForceMode.Force);
             }
             else
             {
+                if (!_wasGroundedPrev && CurrentSpeedKmh > 12f && ParticlePool.Instance != null)
+                {
+                    ParticlePool.Instance.PlaySparks(transform.position + Vector3.up * 0.1f, new Color(1f, 0.88f, 0.45f), 8);
+                }
                 _rb.AddForce(-transform.up * (CurrentSpeedKmh * 18f), ForceMode.Force);
             }
+            _wasGroundedPrev = IsGrounded;
 
             if (Vector3.Dot(transform.up, Vector3.up) < 0.2f && CurrentSpeedKmh < 4f)
             {
@@ -506,7 +565,14 @@ namespace BridgeStunt
             _throttleInput = Mathf.Abs(touchThrottle) > 0.01f ? touchThrottle : keyThrottle;
             _steerInput = Mathf.Abs(touchSteer) > 0.01f ? touchSteer : keySteer;
             _nitroInput = TouchNitro || keyNitro;
+            _handbrakeInput = TouchHandbrake || Input.GetKey(KeyCode.H);
             _brakeHeld = TouchBrake && !TouchGas;
+            // Air Pitch: W/Gas pitches nose down slightly for flat landings, S/Brake pitches up
+            float touchPitch = (TouchPitchUp ? -1f : 0f) + (TouchPitchDown ? 1f : 0f);
+            _airPitchInput = Mathf.Abs(touchPitch) > 0.05f ? touchPitch : _throttleInput * 0.85f;
+            float keyRoll = (Input.GetKey(KeyCode.E) ? 1f : 0f) - (Input.GetKey(KeyCode.Q) ? 1f : 0f);
+            _airRollInput = Mathf.Abs(keyRoll) > 0.05f ? keyRoll : _steerInput * 0.72f;
+            if (Input.GetKeyDown(KeyCode.F)) TriggerFlipRecovery();
         }
 
         private void SetAllMotorTorque(float totalTorque)
@@ -588,6 +654,24 @@ namespace BridgeStunt
                 }
             }
 
+            if (skidTrails != null)
+            {
+                bool emitSkid = IsGrounded && (_handbrakeInput || CurrentSlipIntensity > 0.42f) && CurrentSpeedKmh > 10f && !ControlsLocked;
+                Color skidCol = new Color(0.08f, 0.08f, 0.09f, 0.65f);
+                if (CurrentSurface == SurfaceType.Ice || CurrentSurface == SurfaceType.Glass || CurrentWeather == WeatherType.SnowFog)
+                    skidCol = new Color(0.76f, 0.90f, 1.0f, 0.55f);
+                else if (CurrentWeather == WeatherType.HeavyRain || CurrentSurface == SurfaceType.Wood)
+                    skidCol = new Color(0.30f, 0.22f, 0.14f, 0.62f);
+                for (int i = 0; i < skidTrails.Length; i++)
+                {
+                    var tr = skidTrails[i];
+                    if (tr == null) continue;
+                    tr.emitting = emitSkid;
+                    tr.startColor = skidCol;
+                    tr.endColor = new Color(skidCol.r, skidCol.g, skidCol.b, 0f);
+                }
+            }
+
             if (dustTrails != null)
             {
                 bool emitDust = IsGrounded && (CurrentSpeedKmh > 11f || CurrentSlipIntensity > 0.2f) && !ControlsLocked;
@@ -659,6 +743,32 @@ namespace BridgeStunt
             }
             var cam = FindFirstObjectByType<FollowCameraController>();
             if (cam != null && impact > 8f) cam.AddShake(Mathf.Clamp(impact * 0.01f, 0.05f, 0.22f));
+        }
+
+        private void SetRearSidewaysStiffnessScale(float scale)
+        {
+            WheelCollider[] rears = { rearLeftCollider, rearRightCollider };
+            float baseStiff = Mathf.Max(0.24f, _tireSpec.baseSideStiff * ComputeGripMultiplier(CurrentSurface) * scale);
+            for (int i = 0; i < rears.Length; i++)
+            {
+                if (rears[i] == null) continue;
+                var sc = rears[i].sidewaysFriction;
+                sc.stiffness = baseStiff;
+                rears[i].sidewaysFriction = sc;
+            }
+        }
+
+        public void TriggerFlipRecovery()
+        {
+            if (ControlsLocked || _rb == null) return;
+            float yaw = transform.eulerAngles.y;
+            _rb.linearVelocity = Vector3.up * 2.5f;
+            _rb.angularVelocity = Vector3.zero;
+            transform.position += Vector3.up * 1.65f;
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            _flipTimer = 0f;
+            if (ParticlePool.Instance != null)
+                ParticlePool.Instance.PlaySparks(transform.position, new Color(0.32f, 0.90f, 1.0f), 10);
         }
 
         public void SetBodyPaintMaterial(Material paintMat)
