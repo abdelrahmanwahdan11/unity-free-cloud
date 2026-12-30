@@ -15,7 +15,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#0e2238" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b4b7a'/%3E%3Cpath d='M8 42h48v6H8z' fill='%23ffd34e'/%3E%3Cpath d='M16 36l6-12h20l6 12z' fill='%23ea4328'/%3E%3Ccircle cx='21' cy='38' r='5' fill='%23222'/%3E%3Ccircle cx='43' cy='38' r='5' fill='%23222'/%3E%3C/svg%3E" />
-    <title>تحدي توازن الجسر الفيزيائي 3D v3.0 | مجسمات Blender PBR</title>
+    <title>تحدي توازن الجسر الفيزيائي 3D v4.0 | لعب جماعي WebRTC</title>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
     <style>
       * {
         box-sizing: border-box;
@@ -237,7 +238,8 @@
           progressFill.style.width = pct + "%";
           progressLabel.textContent = pct + "%";
         })
-          .then(() => {
+          .then((instance) => {
+            window.unityInstance = instance;
             progressFill.style.width = "100%";
             progressLabel.textContent = "100%";
             loadingOverlay.classList.add("hidden");
