@@ -80,6 +80,6 @@ Material:
     - _ZWrite: 1
     m_Colors:
     - _Color: {r: 1, g: 0.84, b: 0.14, a: 1}
-    - _EmissionColor: {r: 1.35, g: 0.97200006, b: 0.108, a: 1.35}
+    - _EmissionColor: {r: 1.45, g: 1.044, b: 0.116000004, a: 1.45}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

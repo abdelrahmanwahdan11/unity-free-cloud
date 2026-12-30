@@ -3,6 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
     <meta
       name="viewport"
       content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
@@ -12,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#0e2238" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b4b7a'/%3E%3Cpath d='M8 42h48v6H8z' fill='%23ffd34e'/%3E%3Cpath d='M16 36l6-12h20l6 12z' fill='%23ea4328'/%3E%3Ccircle cx='21' cy='38' r='5' fill='%23222'/%3E%3Ccircle cx='43' cy='38' r='5' fill='%23222'/%3E%3C/svg%3E" />
-    <title>تحدي توازن الجسر الفيزيائي 3D | SkyBridge Stunt</title>
+    <title>تحدي توازن الجسر الفيزيائي 3D v2.0 | 50 مرحلة وطقس ديناميكي</title>
     <style>
       * {
         box-sizing: border-box;
@@ -58,7 +61,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 18px;
+        gap: 16px;
         padding: 24px;
         background: radial-gradient(circle at 50% 25%, #3f91ce 0%, #14355a 65%, #0c1f35 100%);
         color: #f7fbff;
@@ -92,10 +95,10 @@
       }
 
       .subtitle {
-        font-size: clamp(13px, 2.2vw, 16px);
-        color: rgba(235, 244, 255, 0.85);
+        font-size: clamp(13px, 2.2vw, 15px);
+        color: rgba(235, 244, 255, 0.88);
         text-align: center;
-        max-width: 520px;
+        max-width: 560px;
       }
 
       .progress-wrap {
@@ -128,7 +131,7 @@
         flex-wrap: wrap;
         justify-content: center;
         gap: 8px;
-        max-width: 540px;
+        max-width: 620px;
         margin-top: 6px;
       }
 
@@ -166,24 +169,25 @@
     </div>
 
     <div id="loading-overlay">
-      <div class="badge">Unity 6.7 LTS · PhysX 3D · WebGL</div>
+      <div class="badge">v2.0.0 · 50 LEVELS · 4 TIRES · DYNAMIC WEATHER</div>
       <h1>تحدي توازن الجسر الفيزيائي 3D</h1>
       <p class="subtitle">
-        قد مركبة الدفع الرباعي فوق الجسور الخشبية المتأرجحة، اجمع النجوم العشر، وتجاوز المنصة المتحركة وبراميل الاصطدام حتى منصة النهاية!
+        5 عوالم و50 مرحلة فريدة: جسور السماء، المنطقة الصناعية، العواصف والأمطار، القمم الجليدية، والتحدي الأسطوري مع 4 أنواع إطارات فيزيائية!
       </p>
       <div class="progress-wrap">
         <div id="progress-fill"></div>
       </div>
       <div id="progress-label">0%</div>
       <div class="hints">
-        <span class="hint">الهاتف: أزرار اللمس المتعدد (توجيه / بنزين / فرامل / نيترو)</span>
-        <span class="hint">الحاسوب: WASD أو الأسهم · Shift/Space للنيترو · R للإعادة</span>
+        <span class="hint">الحاسوب: WASD / الأسهم · Shift/Space للنيترو · L المراحل · T الطقس · V الكاميرا · R إعادة</span>
+        <span class="hint">الهاتف: أزرار لمس متعدد + قائمة 50 مرحلة و4 إطارات</span>
       </div>
     </div>
 
     <div id="error-banner" role="alert"></div>
 
     <script>
+      const CACHE_VER = "__CACHE_VER__";
       const canvas = document.querySelector("#unity-canvas");
       const loadingOverlay = document.querySelector("#loading-overlay");
       const progressFill = document.querySelector("#progress-fill");
@@ -195,22 +199,23 @@
         errorBanner.style.display = "block";
       }
 
+      const bust = (url) => url + (url.includes("?") ? "&" : "?") + "v=" + encodeURIComponent(CACHE_VER);
       const buildUrl = "Build";
-      const loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}";
+      const loaderUrl = bust(buildUrl + "/{{{ LOADER_FILENAME }}}");
       const config = {
-        dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
-        frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+        dataUrl: bust(buildUrl + "/{{{ DATA_FILENAME }}}"),
+        frameworkUrl: bust(buildUrl + "/{{{ FRAMEWORK_FILENAME }}}"),
         #if USE_THREADS
-        workerUrl: buildUrl + "/{{{ WORKER_FILENAME }}}",
+        workerUrl: bust(buildUrl + "/{{{ WORKER_FILENAME }}}"),
         #endif
         #if USE_WASM
-        codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+        codeUrl: bust(buildUrl + "/{{{ CODE_FILENAME }}}"),
         #endif
         #if MEMORY_FILENAME
-        memoryUrl: buildUrl + "/{{{ MEMORY_FILENAME }}}",
+        memoryUrl: bust(buildUrl + "/{{{ MEMORY_FILENAME }}}"),
         #endif
         #if SYMBOLS_FILENAME
-        symbolsUrl: buildUrl + "/{{{ SYMBOLS_FILENAME }}}",
+        symbolsUrl: bust(buildUrl + "/{{{ SYMBOLS_FILENAME }}}"),
         #endif
         streamingAssetsUrl: "StreamingAssets",
         companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
