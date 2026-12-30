@@ -2,29 +2,40 @@ using UnityEngine;
 
 namespace BridgeStunt
 {
+    public enum CameraViewMode
+    {
+        Chase = 0,
+        Hood = 1,
+        Cinematic = 2,
+    }
+
     /// <summary>
-    /// Smooth chase camera with dynamic FOV on nitro, subtle impact shake,
-    /// camera angle toggle (Chase / High), and celebratory victory orbit.
+    /// Smooth 3-mode camera controller: Chase, Close Hood, and Wide Cinematic,
+    /// plus nitro FOV kick, impact shake, and celebratory victory orbit.
     /// </summary>
     public class FollowCameraController : MonoBehaviour
     {
         public Transform target;
         public OffRoadTruckController truck;
 
-        public Vector3 chaseOffset = new Vector3(0f, 3.6f, -8.2f);
-        public Vector3 highOffset = new Vector3(0f, 7.2f, -11.5f);
-        public Vector3 lookOffset = new Vector3(0f, 1.35f, 3.0f);
+        public Vector3 chaseOffset = new Vector3(0f, 3.8f, -8.6f);
+        public Vector3 chaseLook = new Vector3(0f, 1.35f, 3.2f);
+        public Vector3 hoodOffset = new Vector3(0f, 1.52f, 0.72f);
+        public Vector3 hoodLook = new Vector3(0f, 1.15f, 14f);
+        public Vector3 cinematicOffset = new Vector3(5.8f, 6.2f, -12.8f);
+        public Vector3 cinematicLook = new Vector3(0f, 1.1f, 5.5f);
+
         public float positionSmooth = 7.5f;
-        public float rotationSmooth = 6.5f;
+        public float rotationSmooth = 6.8f;
         public float baseFov = 60f;
-        public float nitroFov = 74f;
+        public float nitroFov = 75f;
+
+        public CameraViewMode CurrentMode { get; private set; } = CameraViewMode.Chase;
 
         private Camera _cam;
-        private bool _highMode;
         private bool _victoryOrbit;
         private float _orbitAngle;
         private float _shakeIntensity;
-        private Vector3 _smoothedVelocityOffset;
 
         private void Awake()
         {
@@ -40,38 +51,52 @@ namespace BridgeStunt
             {
                 _orbitAngle += Time.deltaTime * 28f;
                 Quaternion orbitRot = Quaternion.Euler(18f, _orbitAngle, 0f);
-                Vector3 orbitPos = target.position + orbitRot * new Vector3(0f, 2.2f, -9.5f);
+                Vector3 orbitPos = target.position + orbitRot * new Vector3(0f, 2.2f, -9.8f);
                 transform.position = Vector3.Lerp(transform.position, orbitPos, Time.deltaTime * 3.5f);
                 transform.LookAt(target.position + Vector3.up * 1.2f);
                 if (_cam != null) _cam.fieldOfView = Mathf.Lerp(_cam.fieldOfView, 56f, Time.deltaTime * 2.5f);
                 return;
             }
 
-            // Keep chase camera aligned behind the vehicle heading on XZ plane
+            if (CurrentMode == CameraViewMode.Hood)
+            {
+                Vector3 pos = target.TransformPoint(hoodOffset);
+                Vector3 look = target.TransformPoint(hoodLook);
+                if (_shakeIntensity > 0.001f)
+                {
+                    pos += Random.insideUnitSphere * (_shakeIntensity * 0.4f);
+                    _shakeIntensity = Mathf.MoveTowards(_shakeIntensity, 0f, Time.deltaTime * 2.4f);
+                }
+                transform.position = pos;
+                transform.rotation = Quaternion.LookRotation(look - pos, target.up);
+                if (_cam != null)
+                {
+                    float targetFov = (truck != null && truck.IsNitroActive) ? 80f : 68f;
+                    _cam.fieldOfView = Mathf.Lerp(_cam.fieldOfView, targetFov, Time.deltaTime * 6f);
+                }
+                return;
+            }
+
             Vector3 flatForward = target.forward;
             flatForward.y = 0f;
             if (flatForward.sqrMagnitude < 0.001f) flatForward = Vector3.forward;
-            flatForward.Normalize();
+            Quaternion headingRot = Quaternion.LookRotation(flatForward.normalized, Vector3.up);
 
-            Quaternion headingRot = Quaternion.LookRotation(flatForward, Vector3.up);
-            Vector3 offset = _highMode ? highOffset : chaseOffset;
+            Vector3 offset = CurrentMode == CameraViewMode.Cinematic ? cinematicOffset : chaseOffset;
+            Vector3 lookOff = CurrentMode == CameraViewMode.Cinematic ? cinematicLook : chaseLook;
+
             Vector3 desiredPos = target.position + headingRot * offset;
-
-            // Extra slight height lift when climbing ramps or moving fast
-            float speedRatio = truck != null ? Mathf.Clamp01(truck.CurrentSpeedKmh / 100f) : 0f;
+            float speedRatio = truck != null ? Mathf.Clamp01(truck.CurrentSpeedKmh / 105f) : 0f;
             desiredPos.y += speedRatio * 0.45f;
 
             transform.position = Vector3.Lerp(transform.position, desiredPos, 1f - Mathf.Exp(-positionSmooth * Time.deltaTime));
-
-            Vector3 shakeOffset = Vector3.zero;
             if (_shakeIntensity > 0.001f)
             {
-                shakeOffset = Random.insideUnitSphere * _shakeIntensity;
+                transform.position += Random.insideUnitSphere * _shakeIntensity;
                 _shakeIntensity = Mathf.MoveTowards(_shakeIntensity, 0f, Time.deltaTime * 2.4f);
             }
-            transform.position += shakeOffset;
 
-            Vector3 lookTarget = target.position + headingRot * lookOffset;
+            Vector3 lookTarget = target.position + headingRot * lookOff;
             Quaternion desiredRot = Quaternion.LookRotation(lookTarget - transform.position, Vector3.up);
             transform.rotation = Quaternion.Slerp(transform.rotation, desiredRot, 1f - Mathf.Exp(-rotationSmooth * Time.deltaTime));
 
@@ -84,7 +109,17 @@ namespace BridgeStunt
 
         public void ToggleCameraMode()
         {
-            _highMode = !_highMode;
+            CurrentMode = (CameraViewMode)(((int)CurrentMode + 1) % 3);
+        }
+
+        public string GetModeLabel()
+        {
+            switch (CurrentMode)
+            {
+                case CameraViewMode.Hood: return "HOOD";
+                case CameraViewMode.Cinematic: return "CINE";
+                default: return "CAM";
+            }
         }
 
         public void AddShake(float amount)
@@ -103,12 +138,20 @@ namespace BridgeStunt
             _victoryOrbit = false;
             _shakeIntensity = 0f;
             if (target == null) return;
+            if (CurrentMode == CameraViewMode.Hood)
+            {
+                transform.position = target.TransformPoint(hoodOffset);
+                transform.LookAt(target.TransformPoint(hoodLook), target.up);
+                return;
+            }
             Vector3 flatForward = target.forward;
             flatForward.y = 0f;
             if (flatForward.sqrMagnitude < 0.001f) flatForward = Vector3.forward;
             Quaternion headingRot = Quaternion.LookRotation(flatForward.normalized, Vector3.up);
-            transform.position = target.position + headingRot * (_highMode ? highOffset : chaseOffset);
-            transform.LookAt(target.position + headingRot * lookOffset);
+            Vector3 offset = CurrentMode == CameraViewMode.Cinematic ? cinematicOffset : chaseOffset;
+            Vector3 lookOff = CurrentMode == CameraViewMode.Cinematic ? cinematicLook : chaseLook;
+            transform.position = target.position + headingRot * offset;
+            transform.LookAt(target.position + headingRot * lookOff);
         }
     }
 }
