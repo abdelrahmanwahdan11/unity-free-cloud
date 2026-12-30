@@ -3,6 +3,10 @@
     "unity": {
       "command": "uvx",
       "args": ["unity-mcp-cli"]
+    },
+    "blender": {
+      "command": "uvx",
+      "args": ["mcp-for-blender"]
     }
   }
 }

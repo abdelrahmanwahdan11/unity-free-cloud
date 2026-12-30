@@ -12,6 +12,8 @@
 *.glb
 *.gltf
 *.fbx
+*.blend
+*.blend1
 *.png
 *.jpg
 *.jpeg

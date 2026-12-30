@@ -39,6 +39,11 @@ export UNITY_MCP_KEEP_CONNECTED="true"
 export UNITY_MCP_AUTH_OPTION="$MCP_AUTH"
 export UNITY_MCP_START_SERVER="$MCP_START_SERVER"
 
+if [[ "${1:-}" == "--with-blender" ]]; then
+  shift
+  "$SCRIPT_DIR/start-blender-mcp.sh" || echo "Warning: Blender MCP startup returned non-zero; continuing with Unity MCP." >&2
+fi
+
 if [[ "${1:-}" == "--cli" ]]; then
   shift
   exec npx --yes unity-mcp-cli open "$PROJECT_PATH" \

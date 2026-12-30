@@ -34,5 +34,10 @@
 - Support High DPI / Retina displays and touch controls for both Portrait and Landscape mobile screens.
 - Ignore heavy binary/build assets in `.antigravityignore` (`*.wasm*`, `*.data*`, `*.unityweb`, `*.apk`, `*.glb`, `*.png`) to minimize token consumption.
 
-## 5. Unity-MCP Automation
-- Use `./scripts/start-unity-mcp.sh` to launch the Editor connected to the project's MCP server (`com.ivanmurzak.unity.mcp` / `unity-mcp-cli`).
+## 5. Unity-MCP & Blender-MCP Dual Automation
+- Both MCP servers are configured in `.antigravity/mcp_config.json`:
+  - `unity`: headless Unity Editor via `./scripts/start-unity-mcp.sh` (`com.ivanmurzak.unity.mcp` / `unity-mcp-cli`).
+  - `blender`: Blender LTS via `./scripts/start-blender-mcp.sh` (`mcp-for-blender` + `blender_mcp` addon on `localhost:9876` with `use_online_access = True`, launched under `xvfb-run`).
+- Start both together via `./scripts/start-unity-mcp.sh --with-blender` or separately using the two scripts.
+- Place exported Blender FBX assets (Apply Transform, Forward `-Z`, Up `Y`, Scale `1.0`, Path Mode `Copy` + Embed Textures) inside `./UnityProject/Assets/Art/BlenderModels/`.
+- Keep `*.fbx`, `*.blend`, and `*.blend1` ignored in `.antigravityignore` to save token usage.
