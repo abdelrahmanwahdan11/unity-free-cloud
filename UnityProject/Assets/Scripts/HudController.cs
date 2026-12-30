@@ -4,8 +4,12 @@ using UnityEngine.UI;
 namespace BridgeStunt
 {
     /// <summary>
-    /// Live HUD updater and responsive Portrait/Landscape layout manager
-    /// for speed, nitro gauge, stars, barrels, progress bar, timer, and victory overlay.
+    /// Responsive v2.0 mobile/desktop HUD with:
+    /// - Speed, RPM bar, Gear, Nitro bar, Level/Weather/Tire/Wind readouts
+    /// - Multi-touch steering/gas/brake/nitro controls (Portrait & Landscape)
+    /// - Level Select modal (5 Worlds x 10 Levels = 50 levels with saved stars)
+    /// - Tire Picker modal (4 physical tire types)
+    /// - Victory overlay with Next Level / Levels / Replay
     /// </summary>
     public class HudController : MonoBehaviour
     {
@@ -14,6 +18,7 @@ namespace BridgeStunt
         public GameManager gameManager;
         public FollowCameraController cameraController;
         public ProceduralAudio audioSystem;
+        public WeatherSystem weatherSystem;
 
         [Header("HUD Readouts")]
         public Text speedValueText;
@@ -25,6 +30,15 @@ namespace BridgeStunt
         public Text timerText;
         public Text barrelsText;
         public Text toastText;
+        public Text windText;
+
+        [Header("Top Meta Badges")]
+        public Button levelSelectBtn;
+        public Text levelBtnLabel;
+        public Button tireSelectBtn;
+        public Text tireBtnLabel;
+        public Button weatherBtn;
+        public Text weatherBtnLabel;
 
         [Header("Responsive Containers")]
         public CanvasScaler canvasScaler;
@@ -43,17 +57,38 @@ namespace BridgeStunt
         public Button retryBtn;
         public Button checkpointBtn;
         public Button camBtn;
+        public Text camLabel;
         public Button muteBtn;
         public Text muteLabel;
 
+        [Header("Level Select Modal")]
+        public GameObject levelModal;
+        public Button closeLevelModalBtn;
+        public Text campaignStarsText;
+        public Button[] worldTabButtons;
+        public Button[] levelCardButtons;
+        public Text[] levelCardLabels;
+        public Text[] levelCardSubLabels;
+        public Image[] levelCardBgs;
+
+        [Header("Tire Picker Modal")]
+        public GameObject tireModal;
+        public Button closeTireModalBtn;
+        public Button[] tireButtons;
+        public Image[] tireButtonBgs;
+
         [Header("Victory Overlay")]
         public GameObject victoryPanel;
+        public Text victoryTitleText;
         public Text victoryStatsText;
+        public Button victoryNextBtn;
+        public Button victoryLevelsBtn;
         public Button victoryRetryBtn;
 
         private float _toastTimer;
         private int _lastW = -1;
         private int _lastH = -1;
+        private int _selectedWorldIdx;
 
         private void Start()
         {
@@ -65,33 +100,88 @@ namespace BridgeStunt
 
             if (retryBtn != null) retryBtn.onClick.AddListener(() => { if (gameManager != null) gameManager.RestartGame(); });
             if (checkpointBtn != null) checkpointBtn.onClick.AddListener(() => { if (gameManager != null) gameManager.RespawnAtCheckpoint(); });
-            if (camBtn != null) camBtn.onClick.AddListener(() => { if (cameraController != null) cameraController.ToggleCameraMode(); });
+            if (camBtn != null) camBtn.onClick.AddListener(() =>
+            {
+                if (cameraController == null) return;
+                cameraController.ToggleCameraMode();
+                RefreshCamLabel();
+            });
             if (muteBtn != null) muteBtn.onClick.AddListener(() =>
             {
                 if (audioSystem == null) return;
                 audioSystem.ToggleMute();
-                if (muteLabel != null) muteLabel.text = audioSystem.IsMuted ? "MUTE" : "SFX";
+                RefreshMuteLabel();
             });
+
+            if (levelSelectBtn != null) levelSelectBtn.onClick.AddListener(ToggleLevelSelect);
+            if (closeLevelModalBtn != null) closeLevelModalBtn.onClick.AddListener(CloseModals);
+            if (tireSelectBtn != null) tireSelectBtn.onClick.AddListener(ToggleTireSelect);
+            if (closeTireModalBtn != null) closeTireModalBtn.onClick.AddListener(CloseModals);
+            if (weatherBtn != null) weatherBtn.onClick.AddListener(() => { if (gameManager != null) gameManager.CycleWeather(); });
+
+            if (worldTabButtons != null)
+            {
+                for (int i = 0; i < worldTabButtons.Length; i++)
+                {
+                    int wIdx = i;
+                    if (worldTabButtons[i] != null) worldTabButtons[i].onClick.AddListener(() => ShowWorldTab(wIdx));
+                }
+            }
+
+            if (levelCardButtons != null)
+            {
+                for (int i = 0; i < levelCardButtons.Length; i++)
+                {
+                    int cardIdx = i;
+                    if (levelCardButtons[i] != null)
+                    {
+                        levelCardButtons[i].onClick.AddListener(() =>
+                        {
+                            int lvl = _selectedWorldIdx * 10 + cardIdx + 1;
+                            if (gameManager != null) gameManager.LoadLevel(lvl);
+                        });
+                    }
+                }
+            }
+
+            if (tireButtons != null)
+            {
+                for (int i = 0; i < tireButtons.Length; i++)
+                {
+                    TireType tt = (TireType)i;
+                    if (tireButtons[i] != null)
+                    {
+                        tireButtons[i].onClick.AddListener(() =>
+                        {
+                            if (gameManager != null) gameManager.SelectTire(tt);
+                            if (tireModal != null) tireModal.SetActive(false);
+                        });
+                    }
+                }
+            }
+
+            if (victoryNextBtn != null) victoryNextBtn.onClick.AddListener(() => { if (gameManager != null) gameManager.NextLevel(); });
+            if (victoryLevelsBtn != null) victoryLevelsBtn.onClick.AddListener(() => { HideVictory(); OpenLevelSelect(); });
             if (victoryRetryBtn != null) victoryRetryBtn.onClick.AddListener(() => { if (gameManager != null) gameManager.RestartGame(); });
 
-            if (victoryPanel != null) victoryPanel.SetActive(false);
+            CloseModals();
+            HideVictory();
             if (toastText != null) toastText.text = "";
-
+            RefreshMetaBadges();
+            RefreshCamLabel();
+            RefreshMuteLabel();
             ApplyResponsiveLayout();
         }
 
         private void Update()
         {
-            if (Screen.width != _lastW || Screen.height != _lastH)
-            {
-                ApplyResponsiveLayout();
-            }
+            if (Screen.width != _lastW || Screen.height != _lastH) ApplyResponsiveLayout();
 
             if (truck != null)
             {
                 int spd = Mathf.RoundToInt(truck.CurrentSpeedKmh);
                 if (speedValueText != null) speedValueText.text = spd.ToString();
-                if (speedFillBar != null) speedFillBar.fillAmount = Mathf.Clamp01(truck.CurrentSpeedKmh / 130f);
+                if (speedFillBar != null) speedFillBar.fillAmount = Mathf.Clamp01(truck.CurrentSpeedKmh / 138f);
                 if (nitroFillBar != null)
                 {
                     nitroFillBar.fillAmount = Mathf.Clamp01(truck.NitroAmount / 100f);
@@ -108,14 +198,25 @@ namespace BridgeStunt
             if (gameManager != null)
             {
                 if (starsText != null) starsText.text = $"{gameManager.StarsCollected}/{gameManager.TotalStars}";
-                if (barrelsText != null) barrelsText.text = $"BARRELS {gameManager.BarrelsKnocked}";
+                if (barrelsText != null) barrelsText.text = $"BR {gameManager.BarrelsKnocked}";
                 if (progressFillBar != null) progressFillBar.fillAmount = gameManager.CourseProgress;
                 if (timerText != null)
                 {
                     int totalSec = Mathf.FloorToInt(gameManager.ElapsedTime);
-                    int min = totalSec / 60;
-                    int sec = totalSec % 60;
-                    timerText.text = $"{min:00}:{sec:00}";
+                    timerText.text = $"{totalSec / 60:00}:{totalSec % 60:00}";
+                }
+            }
+
+            if (windText != null && weatherSystem != null)
+            {
+                float wx = weatherSystem.CurrentWindForceX;
+                if (Mathf.Abs(wx) > 550f)
+                {
+                    windText.text = wx > 0f ? $"WIND >> {Mathf.RoundToInt(Mathf.Abs(wx) / 100f)}" : $"WIND << {Mathf.RoundToInt(Mathf.Abs(wx) / 100f)}";
+                }
+                else
+                {
+                    windText.text = "";
                 }
             }
 
@@ -126,25 +227,146 @@ namespace BridgeStunt
             }
         }
 
-        public void ShowToast(string message, float duration = 2.0f)
+        public void RefreshMetaBadges()
+        {
+            if (gameManager != null && levelBtnLabel != null)
+                levelBtnLabel.text = $"LV {gameManager.CurrentLevel}/50";
+            if (truck != null && tireBtnLabel != null)
+                tireBtnLabel.text = TireSpec.Get(truck.CurrentTire).shortName;
+            if (weatherSystem != null && weatherBtnLabel != null)
+                weatherBtnLabel.text = WorldMeta.GetWeatherShortName(weatherSystem.CurrentWeather);
+        }
+
+        public void RefreshCamLabel()
+        {
+            if (camLabel != null && cameraController != null)
+                camLabel.text = cameraController.GetModeLabel();
+        }
+
+        public void RefreshMuteLabel()
+        {
+            if (muteLabel != null && audioSystem != null)
+                muteLabel.text = audioSystem.IsMuted ? "MUTE" : "SFX";
+        }
+
+        public void ToggleLevelSelect()
+        {
+            if (levelModal == null) return;
+            if (levelModal.activeSelf) CloseModals();
+            else OpenLevelSelect();
+        }
+
+        public void OpenLevelSelect()
+        {
+            if (tireModal != null) tireModal.SetActive(false);
+            if (levelModal != null) levelModal.SetActive(true);
+            int curLvl = gameManager != null ? gameManager.CurrentLevel : 1;
+            ShowWorldTab((curLvl - 1) / 10);
+        }
+
+        public void ToggleTireSelect()
+        {
+            if (tireModal == null) return;
+            bool open = !tireModal.activeSelf;
+            CloseModals();
+            if (open)
+            {
+                tireModal.SetActive(true);
+                RefreshTireButtons();
+            }
+        }
+
+        public void CloseModals()
+        {
+            if (levelModal != null) levelModal.SetActive(false);
+            if (tireModal != null) tireModal.SetActive(false);
+        }
+
+        public void ShowWorldTab(int worldIdx)
+        {
+            _selectedWorldIdx = Mathf.Clamp(worldIdx, 0, 4);
+            if (campaignStarsText != null)
+                campaignStarsText.text = $"CAMPAIGN STARS: {SaveSystem.GetTotalCampaignStars()}/150";
+
+            if (worldTabButtons != null)
+            {
+                for (int i = 0; i < worldTabButtons.Length; i++)
+                {
+                    if (worldTabButtons[i] == null) continue;
+                    var img = worldTabButtons[i].GetComponent<Image>();
+                    if (img != null)
+                        img.color = (i == _selectedWorldIdx)
+                            ? new Color(0.98f, 0.68f, 0.14f, 0.95f)
+                            : new Color(0.14f, 0.24f, 0.38f, 0.90f);
+                }
+            }
+
+            int curLvl = gameManager != null ? gameManager.CurrentLevel : 1;
+            if (levelCardButtons != null)
+            {
+                for (int i = 0; i < levelCardButtons.Length; i++)
+                {
+                    int lvl = _selectedWorldIdx * 10 + i + 1;
+                    int stars = SaveSystem.GetLevelStars(lvl);
+                    float best = SaveSystem.GetLevelBestTime(lvl);
+                    if (levelCardLabels != null && i < levelCardLabels.Length && levelCardLabels[i] != null)
+                        levelCardLabels[i].text = lvl.ToString();
+                    if (levelCardSubLabels != null && i < levelCardSubLabels.Length && levelCardSubLabels[i] != null)
+                    {
+                        string starStr = stars == 0 ? "---" : (stars == 1 ? "*" : (stars == 2 ? "**" : "***"));
+                        string timeStr = best > 0.01f ? $"\n{Mathf.FloorToInt(best)}s" : "";
+                        levelCardSubLabels[i].text = starStr + timeStr;
+                    }
+                    if (levelCardBgs != null && i < levelCardBgs.Length && levelCardBgs[i] != null)
+                    {
+                        if (lvl == curLvl)
+                            levelCardBgs[i].color = new Color(0.18f, 0.68f, 0.96f, 0.95f);
+                        else if (stars > 0)
+                            levelCardBgs[i].color = new Color(0.16f, 0.56f, 0.34f, 0.92f);
+                        else
+                            levelCardBgs[i].color = new Color(0.12f, 0.20f, 0.32f, 0.92f);
+                    }
+                }
+            }
+        }
+
+        public void RefreshTireButtons()
+        {
+            TireType active = truck != null ? truck.CurrentTire : TireType.AllTerrain;
+            if (tireButtonBgs == null) return;
+            for (int i = 0; i < tireButtonBgs.Length; i++)
+            {
+                if (tireButtonBgs[i] == null) continue;
+                tireButtonBgs[i].color = ((TireType)i == active)
+                    ? new Color(0.16f, 0.68f, 0.42f, 0.96f)
+                    : new Color(0.12f, 0.20f, 0.32f, 0.92f);
+            }
+        }
+
+        public void ShowToast(string message, float duration = 1.8f)
         {
             if (toastText == null) return;
             toastText.text = message;
             _toastTimer = duration;
         }
 
-        public void ShowVictory(float elapsedTime, int stars, int totalStars, int barrels)
+        public void HideVictory()
         {
+            if (victoryPanel != null) victoryPanel.SetActive(false);
+        }
+
+        public void ShowVictory(int level, float elapsedTime, int stars, int totalStars, int barrels, int medals)
+        {
+            CloseModals();
             if (victoryPanel != null) victoryPanel.SetActive(true);
+            if (victoryTitleText != null) victoryTitleText.text = $"LEVEL {level} CLEAR!";
             if (victoryStatsText != null)
             {
                 int totalSec = Mathf.FloorToInt(elapsedTime);
                 int tenths = Mathf.FloorToInt((elapsedTime - totalSec) * 10f);
-                int min = totalSec / 60;
-                int sec = totalSec % 60;
                 victoryStatsText.text =
-                    $"TIME  {min:00}:{sec:00}.{tenths}\n" +
-                    $"STARS  {stars} / {totalStars}\n" +
+                    $"TIME   {totalSec / 60:00}:{totalSec % 60:00}.{tenths}\n" +
+                    $"STARS  {stars} / {totalStars}   MEDALS {medals}/3\n" +
                     $"BARRELS  {barrels}";
             }
         }
@@ -156,25 +378,21 @@ namespace BridgeStunt
             bool portrait = _lastH > _lastW;
 
             if (canvasScaler != null)
-            {
                 canvasScaler.matchWidthOrHeight = portrait ? 0.12f : 0.72f;
-            }
 
-            float ctrlScale = portrait ? 0.92f : 1.0f;
+            float ctrlScale = portrait ? 0.90f : 1.0f;
             if (leftControlsGroup != null)
             {
                 leftControlsGroup.localScale = Vector3.one * ctrlScale;
-                leftControlsGroup.anchoredPosition = portrait ? new Vector2(26f, 44f) : new Vector2(36f, 28f);
+                leftControlsGroup.anchoredPosition = portrait ? new Vector2(22f, 42f) : new Vector2(36f, 26f);
             }
             if (rightControlsGroup != null)
             {
                 rightControlsGroup.localScale = Vector3.one * ctrlScale;
-                rightControlsGroup.anchoredPosition = portrait ? new Vector2(-26f, 44f) : new Vector2(-36f, 28f);
+                rightControlsGroup.anchoredPosition = portrait ? new Vector2(-22f, 42f) : new Vector2(-36f, 26f);
             }
             if (topStatsGroup != null)
-            {
-                topStatsGroup.localScale = Vector3.one * (portrait ? 0.85f : 1.0f);
-            }
+                topStatsGroup.localScale = Vector3.one * (portrait ? 0.78f : 1.0f);
         }
     }
 }
