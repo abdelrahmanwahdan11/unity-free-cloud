@@ -24,7 +24,7 @@ namespace BridgeStunt.Editor
         private const string TexDir = GenDir + "/Textures";
         private const string MatDir = GenDir + "/Materials";
         private const string ScenePath = "Assets/Scenes/BridgeStunt.unity";
-        private const string BuildVersion = "5.1.0";
+        private const string BuildVersion = "5.2.0";
 
         private class AssetRefs
         {

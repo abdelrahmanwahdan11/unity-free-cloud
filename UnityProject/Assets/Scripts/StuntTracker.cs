@@ -17,8 +17,12 @@ namespace BridgeStunt
         public int BestScore { get; private set; }
         public int ComboMultiplier { get; private set; } = 1;
         public float CurrentAirTime { get; private set; }
+        public float TopSpeedKmh { get; private set; }
+        public float MaxAirTime { get; private set; }
+        public float BestTopSpeedKmh { get; private set; }
 
         private bool _wasGrounded = true;
+        private bool _launchAwarded;
         private float _airPitchAccum;
         private float _airRollAccum;
         private float _prevPitch;
@@ -33,6 +37,7 @@ namespace BridgeStunt
         private void Awake()
         {
             BestScore = PlayerPrefs.GetInt("sb_best_score", 0);
+            BestTopSpeedKmh = PlayerPrefs.GetFloat("sb_best_speed", 0f);
         }
 
         public void ResetSession()
@@ -40,6 +45,9 @@ namespace BridgeStunt
             SessionScore = 0;
             ComboMultiplier = 1;
             CurrentAirTime = 0f;
+            TopSpeedKmh = 0f;
+            MaxAirTime = 0f;
+            _launchAwarded = false;
             _airPitchAccum = 0f;
             _airRollAccum = 0f;
             _driftTimer = 0f;
@@ -50,6 +58,23 @@ namespace BridgeStunt
         private void Update()
         {
             if (truck == null || (gameManager != null && gameManager.IsFinished)) return;
+
+            if (truck.CurrentSpeedKmh > TopSpeedKmh)
+            {
+                TopSpeedKmh = truck.CurrentSpeedKmh;
+                if (TopSpeedKmh > BestTopSpeedKmh)
+                {
+                    BestTopSpeedKmh = TopSpeedKmh;
+                    PlayerPrefs.SetFloat("sb_best_speed", BestTopSpeedKmh);
+                }
+            }
+
+            if (!_launchAwarded && gameManager != null && gameManager.ElapsedTime < 1.8f && truck.CurrentSpeedKmh > 28f)
+            {
+                _launchAwarded = true;
+                truck.TriggerSpeedBoost(0.65f, 3800f);
+                AwardStunt(150, "LAUNCH BOOST!", 15f, 30);
+            }
 
             if (_comboDecayTimer > 0f)
             {
@@ -73,6 +98,7 @@ namespace BridgeStunt
                 else
                 {
                     CurrentAirTime += Time.deltaTime;
+                    if (CurrentAirTime > MaxAirTime) MaxAirTime = CurrentAirTime;
                     _airPitchAccum += Mathf.DeltaAngle(_prevPitch, e.x);
                     _airRollAccum += Mathf.DeltaAngle(_prevRoll, e.z);
                     _prevPitch = e.x;

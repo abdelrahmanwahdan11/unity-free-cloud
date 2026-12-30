@@ -200,9 +200,11 @@ namespace BridgeStunt
                 }
                 if (assistText != null)
                 {
+                    var st = gameManager != null ? gameManager.stuntTracker : null;
                     if (truck.IsHandbrakeActive) assistText.text = "DRIFT";
                     else if (truck.IsAbsActive) assistText.text = "ABS";
                     else if (truck.IsTcsActive) assistText.text = "TCS";
+                    else if (!truck.IsGrounded && st != null && st.CurrentAirTime >= 0.25f) assistText.text = $"AIR {st.CurrentAirTime:F1}s";
                     else if (!truck.IsGrounded) assistText.text = "AIR";
                     else assistText.text = "";
                 }
@@ -224,16 +226,25 @@ namespace BridgeStunt
                 }
             }
 
-            if (windText != null && weatherSystem != null)
+            if (windText != null)
             {
-                float wx = weatherSystem.CurrentWindForceX;
+                float wx = weatherSystem != null ? weatherSystem.CurrentWindForceX : 0f;
                 if (Mathf.Abs(wx) > 550f)
                 {
                     windText.text = wx > 0f ? $"WIND >> {Mathf.RoundToInt(Mathf.Abs(wx) / 100f)}" : $"WIND << {Mathf.RoundToInt(Mathf.Abs(wx) / 100f)}";
                 }
                 else
                 {
-                    windText.text = "";
+                    var st = gameManager != null ? gameManager.stuntTracker : null;
+                    if (st != null && (st.SessionScore > 0 || st.TopSpeedKmh >= 15f))
+                    {
+                        string mult = st.ComboMultiplier > 1 ? $" x{st.ComboMultiplier}" : "";
+                        windText.text = $"PTS {st.SessionScore}{mult}  TOP {Mathf.RoundToInt(st.TopSpeedKmh)}";
+                    }
+                    else
+                    {
+                        windText.text = "";
+                    }
                 }
             }
 
@@ -382,7 +393,9 @@ namespace BridgeStunt
                 int totalSec = Mathf.FloorToInt(elapsedTime);
                 int tenths = Mathf.FloorToInt((elapsedTime - totalSec) * 10f);
                 var st = gameManager != null ? gameManager.stuntTracker : null;
-                string scoreLine = st != null ? $"\nSCORE  {st.SessionScore}   BEST {st.BestScore}" : "";
+                string scoreLine = st != null
+                    ? $"\nSCORE  {st.SessionScore}   BEST {st.BestScore}\nTOP {Mathf.RoundToInt(st.TopSpeedKmh)} KM/H   AIR {st.MaxAirTime:F1}s"
+                    : "";
                 victoryStatsText.text =
                     $"TIME   {totalSec / 60:00}:{totalSec % 60:00}.{tenths}\n" +
                     $"STARS  {stars} / {totalStars}   MEDALS {medals}/3\n" +
