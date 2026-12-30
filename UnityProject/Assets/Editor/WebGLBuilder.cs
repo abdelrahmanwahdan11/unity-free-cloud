@@ -24,7 +24,7 @@ namespace BridgeStunt.Editor
         private const string TexDir = GenDir + "/Textures";
         private const string MatDir = GenDir + "/Materials";
         private const string ScenePath = "Assets/Scenes/BridgeStunt.unity";
-        private const string BuildVersion = "2.0.0";
+        private const string BuildVersion = "3.0.0";
 
         private class AssetRefs
         {
@@ -69,6 +69,37 @@ namespace BridgeStunt.Editor
             public Sprite arrowDownSprite;
             public Sprite starIconSprite;
             public Font uiFont;
+
+            // Blender Sculpted Truck & Tire Variants
+            public Mesh truckChassisMesh;
+            public Material[] truckChassisMats;
+            public Mesh truckHeadlightsMesh;
+            public Material truckHeadlightsMat;
+            public Mesh truckTaillightsMesh;
+            public Material truckTaillightsMat;
+            public Mesh wheelRimMesh;
+            public Material[] wheelRimMats;
+            public Mesh tireSlickMesh, tireOffRoadMesh, tireSnowMesh, tireStuntMesh;
+            public Material tireSlickMat, tireOffRoadMat, tireSnowMat, tireStuntMat;
+            public Material chromeStudMat;
+
+            // Blender Sculpted Environment Kit
+            public Mesh envBridgePlankMesh;
+            public Material[] envBridgePlankMats;
+            public Mesh envBridgeTowerMesh;
+            public Material[] envBridgeTowerMats;
+            public Mesh envArchGateMesh;
+            public Material[] envArchGateMats;
+            public Mesh envFuelBarrelMesh;
+            public Material[] envFuelBarrelMats;
+            public Mesh envExplosiveBarrelMesh;
+            public Material[] envExplosiveBarrelMats;
+            public Mesh envPendulumHammerMesh;
+            public Material[] envPendulumHammerMats;
+            public Mesh envBeaconPostMesh;
+            public Material[] envBeaconPostMats;
+            public Mesh envStarMesh;
+            public Material[] envStarMats;
         }
 
         [MenuItem("BridgeStunt/Build Scene Only")]
@@ -80,7 +111,7 @@ namespace BridgeStunt.Editor
             BuildScene(assets);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[WebGLBuilder] v2.0 Scene saved to " + ScenePath);
+            Debug.Log("[WebGLBuilder] v3.0 Blender PBR Scene saved to " + ScenePath);
         }
 
         [MenuItem("BridgeStunt/Build All & Export WebGL")]
@@ -415,6 +446,8 @@ namespace BridgeStunt.Editor
             r.truckPhys = SavePhysMat("TruckBody.physicMaterial", 0.30f, 0.35f, 0.05f);
             r.starMesh = SaveStarMesh(GenDir + "/StarMesh.asset");
 
+            LoadBlenderPbrAssets(r, std);
+
             AssetDatabase.SaveAssets();
             return r;
         }
@@ -491,6 +524,22 @@ namespace BridgeStunt.Editor
             shared.icePhys = assets.icePhys;
             shared.barrelPhys = assets.barrelPhys;
             shared.starMesh = assets.starMesh;
+            shared.envBridgePlankMesh = assets.envBridgePlankMesh;
+            shared.envBridgePlankMats = assets.envBridgePlankMats;
+            shared.envBridgeTowerMesh = assets.envBridgeTowerMesh;
+            shared.envBridgeTowerMats = assets.envBridgeTowerMats;
+            shared.envArchGateMesh = assets.envArchGateMesh;
+            shared.envArchGateMats = assets.envArchGateMats;
+            shared.envFuelBarrelMesh = assets.envFuelBarrelMesh;
+            shared.envFuelBarrelMats = assets.envFuelBarrelMats;
+            shared.envExplosiveBarrelMesh = assets.envExplosiveBarrelMesh;
+            shared.envExplosiveBarrelMats = assets.envExplosiveBarrelMats;
+            shared.envPendulumHammerMesh = assets.envPendulumHammerMesh;
+            shared.envPendulumHammerMats = assets.envPendulumHammerMats;
+            shared.envBeaconPostMesh = assets.envBeaconPostMesh;
+            shared.envBeaconPostMats = assets.envBeaconPostMats;
+            shared.envStarMesh = assets.envStarMesh;
+            shared.envStarMats = assets.envStarMats;
 
             var builder = sysGo.AddComponent<LevelBuilder>();
             builder.assets = shared;
@@ -540,30 +589,30 @@ namespace BridgeStunt.Editor
             var visuals = new GameObject("Visuals").transform;
             visuals.SetParent(root.transform, false);
 
-            AddPart(visuals, "LowerBody", PrimitiveType.Cube, new Vector3(0f, 0.44f, 0f), new Vector3(1.86f, 0.48f, 4.05f), assets.truckBody);
-            AddPart(visuals, "Hood", PrimitiveType.Cube, new Vector3(0f, 0.72f, 1.15f), new Vector3(1.70f, 0.24f, 1.48f), assets.truckBody);
-            AddPart(visuals, "Cab", PrimitiveType.Cube, new Vector3(0f, 1.05f, -0.22f), new Vector3(1.60f, 0.62f, 1.55f), assets.truckDark);
-            AddPart(visuals, "Windshield", PrimitiveType.Cube, new Vector3(0f, 1.04f, 0.55f), new Vector3(1.48f, 0.46f, 0.14f), assets.truckGlass, Quaternion.Euler(-22f, 0f, 0f));
-            AddPart(visuals, "RearWindow", PrimitiveType.Cube, new Vector3(0f, 1.05f, -0.99f), new Vector3(1.42f, 0.36f, 0.10f), assets.truckGlass);
-            AddPart(visuals, "RoofBar", PrimitiveType.Cube, new Vector3(0f, 1.42f, 0.25f), new Vector3(1.22f, 0.10f, 0.16f), assets.truckDark);
-            var roofLight = AddPart(visuals, "RoofLight", PrimitiveType.Cube, new Vector3(0f, 1.42f, 0.34f), new Vector3(1.06f, 0.08f, 0.05f), assets.headlight);
-            AddPart(visuals, "FrontBumper", PrimitiveType.Cube, new Vector3(0f, 0.34f, 2.08f), new Vector3(1.94f, 0.24f, 0.22f), assets.truckDark);
-            AddPart(visuals, "RearBumper", PrimitiveType.Cube, new Vector3(0f, 0.34f, -2.08f), new Vector3(1.94f, 0.24f, 0.22f), assets.truckDark);
-            AddPart(visuals, "RollCageL", PrimitiveType.Cylinder, new Vector3(-0.74f, 1.05f, -1.35f), new Vector3(0.08f, 0.55f, 0.08f), assets.chrome, Quaternion.Euler(35f, 0f, 0f));
-            AddPart(visuals, "RollCageR", PrimitiveType.Cylinder, new Vector3(0.74f, 1.05f, -1.35f), new Vector3(0.08f, 0.55f, 0.08f), assets.chrome, Quaternion.Euler(35f, 0f, 0f));
-            AddPart(visuals, "Spoiler", PrimitiveType.Cube, new Vector3(0f, 1.24f, -1.92f), new Vector3(1.75f, 0.09f, 0.38f), assets.truckBody);
+            // Mount sculpted Blender OffRoad_4x4.fbx rotated 180 deg Y so bull bar, grille & LEDs face +Z
+            var fbxRoot = new GameObject("OffRoad_4x4_Model").transform;
+            fbxRoot.SetParent(visuals, false);
+            fbxRoot.localRotation = Quaternion.Euler(0f, 180f, 0f);
 
-            var hlL = AddPart(visuals, "HeadlightL", PrimitiveType.Cube, new Vector3(-0.62f, 0.54f, 2.04f), new Vector3(0.38f, 0.16f, 0.06f), assets.headlight);
-            var hlR = AddPart(visuals, "HeadlightR", PrimitiveType.Cube, new Vector3(0.62f, 0.54f, 2.04f), new Vector3(0.38f, 0.16f, 0.06f), assets.headlight);
+            var chassisGo = new GameObject("Chassis_Body");
+            chassisGo.transform.SetParent(fbxRoot, false);
+            chassisGo.AddComponent<MeshFilter>().sharedMesh = assets.truckChassisMesh;
+            chassisGo.AddComponent<MeshRenderer>().sharedMaterials = assets.truckChassisMats;
 
-            var spotL = CreateSpotLight(visuals, "SpotL", new Vector3(-0.62f, 0.56f, 2.15f));
-            var spotR = CreateSpotLight(visuals, "SpotR", new Vector3(0.62f, 0.56f, 2.15f));
+            var hlGo = new GameObject("Headlights_Front");
+            hlGo.transform.SetParent(fbxRoot, false);
+            hlGo.AddComponent<MeshFilter>().sharedMesh = assets.truckHeadlightsMesh;
+            var hlRend = hlGo.AddComponent<MeshRenderer>();
+            hlRend.sharedMaterial = assets.truckHeadlightsMat;
 
-            var tlL = AddPart(visuals, "TaillightL", PrimitiveType.Cube, new Vector3(-0.62f, 0.54f, -2.04f), new Vector3(0.42f, 0.16f, 0.06f), assets.taillight);
-            var tlR = AddPart(visuals, "TaillightR", PrimitiveType.Cube, new Vector3(0.62f, 0.54f, -2.04f), new Vector3(0.42f, 0.16f, 0.06f), assets.taillight);
+            var tlGo = new GameObject("Taillights_Rear");
+            tlGo.transform.SetParent(fbxRoot, false);
+            tlGo.AddComponent<MeshFilter>().sharedMesh = assets.truckTaillightsMesh;
+            var tlRend = tlGo.AddComponent<MeshRenderer>();
+            tlRend.sharedMaterial = assets.truckTaillightsMat;
 
-            AddPart(visuals, "ExhaustL", PrimitiveType.Cylinder, new Vector3(-0.46f, 0.28f, -2.14f), new Vector3(0.14f, 0.18f, 0.14f), assets.chrome, Quaternion.Euler(90f, 0f, 0f));
-            AddPart(visuals, "ExhaustR", PrimitiveType.Cylinder, new Vector3(0.46f, 0.28f, -2.14f), new Vector3(0.14f, 0.18f, 0.14f), assets.chrome, Quaternion.Euler(90f, 0f, 0f));
+            var spotL = CreateSpotLight(visuals, "SpotL", new Vector3(-0.66f, 0.62f, 2.15f));
+            var spotR = CreateSpotLight(visuals, "SpotR", new Vector3(0.66f, 0.62f, 2.15f));
             var flameL = CreateNitroFlame(visuals, new Vector3(-0.46f, 0.28f, -2.30f), assets.particleAdditive);
             var flameR = CreateNitroFlame(visuals, new Vector3(0.46f, 0.28f, -2.30f), assets.particleAdditive);
             var dustL = CreateDustTrail(visuals, new Vector3(-0.98f, -0.25f, -1.45f), assets.particleAlpha);
@@ -586,6 +635,7 @@ namespace BridgeStunt.Editor
             };
             string[] wNames = { "FL", "FR", "RL", "RR" };
             var tireRends = new List<Renderer>();
+            var tireMfs = new List<MeshFilter>();
             var rimRends = new List<Renderer>();
             var struts = new List<SuspensionStrutVisual>();
             var wcs = new WheelCollider[4];
@@ -594,7 +644,7 @@ namespace BridgeStunt.Editor
             for (int i = 0; i < 4; i++)
             {
                 wcs[i] = CreateWheelCollider(wcRoot, "WC_" + wNames[i], wPos[i]);
-                wms[i] = CreateWheelVisual(wmRoot, "WM_" + wNames[i], assets, tireRends, rimRends);
+                wms[i] = CreateWheelVisual(wmRoot, "Wheel_" + wNames[i], assets, tireRends, tireMfs, rimRends);
 
                 var mount = new GameObject("Mount_" + wNames[i]).transform;
                 mount.SetParent(root.transform, false);
@@ -619,9 +669,18 @@ namespace BridgeStunt.Editor
             controller.rearRightMesh = wms[3];
             controller.suspensionStruts = struts.ToArray();
             controller.tireRenderers = tireRends.ToArray();
+            controller.tireMeshFilters = tireMfs.ToArray();
             controller.rimRenderers = rimRends.ToArray();
-            controller.brakeLightRenderers = new[] { tlL.GetComponent<Renderer>(), tlR.GetComponent<Renderer>() };
-            controller.headlightRenderers = new[] { hlL.GetComponent<Renderer>(), hlR.GetComponent<Renderer>(), roofLight.GetComponent<Renderer>() };
+            controller.slickTireMesh = assets.tireSlickMesh;
+            controller.offRoadTireMesh = assets.tireOffRoadMesh;
+            controller.snowTireMesh = assets.tireSnowMesh;
+            controller.stuntTireMesh = assets.tireStuntMesh;
+            controller.slickTireMat = assets.tireSlickMat;
+            controller.offRoadTireMat = assets.tireOffRoadMat;
+            controller.snowTireMat = assets.tireSnowMat;
+            controller.stuntTireMat = assets.tireStuntMat;
+            controller.brakeLightRenderers = new[] { tlRend };
+            controller.headlightRenderers = new[] { hlRend };
             controller.headlightSpots = new[] { spotL, spotR };
             controller.nitroFlames = new[] { flameL, flameR };
             controller.dustTrails = new[] { dustL, dustR };
@@ -662,33 +721,27 @@ namespace BridgeStunt.Editor
             return wc;
         }
 
-        private static Transform CreateWheelVisual(Transform parent, string name, AssetRefs assets, List<Renderer> tireRends, List<Renderer> rimRends)
+        private static Transform CreateWheelVisual(Transform parent, string name, AssetRefs assets, List<Renderer> tireRends, List<MeshFilter> tireMfs, List<Renderer> rimRends)
         {
             var pivot = new GameObject(name).transform;
             pivot.SetParent(parent, false);
-            var tire = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+
+            var tire = new GameObject(name + "_Tire");
             tire.transform.SetParent(pivot, false);
-            tire.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            tire.transform.localScale = new Vector3(0.96f, 0.22f, 0.96f);
-            var tr = tire.GetComponent<Renderer>();
-            tr.sharedMaterial = assets.tire;
+            var tmf = tire.AddComponent<MeshFilter>();
+            tmf.sharedMesh = assets.tireStuntMesh;
+            var tr = tire.AddComponent<MeshRenderer>();
+            tr.sharedMaterials = new[] { assets.tireStuntMat, assets.chromeStudMat };
             tireRends.Add(tr);
-            UnityEngine.Object.DestroyImmediate(tire.GetComponent<Collider>());
+            tireMfs.Add(tmf);
 
-            var rim = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            var rim = new GameObject(name + "_Rim");
             rim.transform.SetParent(pivot, false);
-            rim.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            rim.transform.localScale = new Vector3(0.56f, 0.235f, 0.56f);
-            rim.GetComponent<Renderer>().sharedMaterial = assets.chrome;
-            UnityEngine.Object.DestroyImmediate(rim.GetComponent<Collider>());
+            rim.AddComponent<MeshFilter>().sharedMesh = assets.wheelRimMesh;
+            var rr = rim.AddComponent<MeshRenderer>();
+            rr.sharedMaterials = assets.wheelRimMats;
+            rimRends.Add(rr);
 
-            var spoke = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            spoke.transform.SetParent(pivot, false);
-            spoke.transform.localScale = new Vector3(0.49f, 0.14f, 0.50f);
-            var sr = spoke.GetComponent<Renderer>();
-            sr.sharedMaterial = assets.truckBody;
-            rimRends.Add(sr);
-            UnityEngine.Object.DestroyImmediate(spoke.GetComponent<Collider>());
             return pivot;
         }
 
@@ -1247,6 +1300,100 @@ namespace BridgeStunt.Editor
                     if (fi.Length >= maxBytes) throw new Exception($"Artifact {fi.Name} exceeds 95 MB limit!");
                 }
             }
+        }
+
+
+        private static void LoadBlenderPbrAssets(AssetRefs r, Shader std)
+        {
+            const string bDir = "Assets/Art/BlenderModels";
+            const string bTex = bDir + "/Textures";
+            const string bMat = bDir + "/Materials";
+            Directory.CreateDirectory(bMat);
+
+            Texture2D Tex(string name) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{bTex}/{name}");
+            Material BMat(string matName, Action<Material> cfg)
+            {
+                string p = $"{bMat}/{matName}.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(p);
+                if (m == null) { m = new Material(std); cfg(m); AssetDatabase.CreateAsset(m, p); }
+                else { m.shader = std; cfg(m); EditorUtility.SetDirty(m); }
+                return m;
+            }
+            Mesh FindMesh(GameObject root, string nodeName)
+            {
+                foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                    if (t.name == nodeName)
+                    {
+                        var mf = t.GetComponent<MeshFilter>();
+                        if (mf != null && mf.sharedMesh != null) return mf.sharedMesh;
+                    }
+                throw new Exception($"Missing mesh '{nodeName}' in {root.name}");
+            }
+
+            var truckFbx = AssetDatabase.LoadAssetAtPath<GameObject>($"{bDir}/OffRoad_4x4.fbx");
+            var envFbx = AssetDatabase.LoadAssetAtPath<GameObject>($"{bDir}/Bridge_Environment_Pack.fbx");
+            if (truckFbx == null || envFbx == null)
+                throw new Exception("Blender FBX assets missing under Assets/Art/BlenderModels/!");
+
+            var matSteelDark = BMat("BMat_SteelDark", m => { m.mainTexture = Tex("BrushedSteel_Albedo.png"); m.color = Color.white; m.SetFloat("_Metallic", 0.65f); m.SetFloat("_Glossiness", 0.52f); });
+            var matCarPaint  = BMat("BMat_CarPaint",  m => { m.mainTexture = Tex("CarPaint_Albedo.png"); m.color = Color.white; m.SetFloat("_Metallic", 0.68f); m.SetFloat("_Glossiness", 0.80f); });
+            var matGrille    = BMat("BMat_Grille",    m => { m.mainTexture = Tex("Chrome_Albedo.png"); m.color = new Color(0.62f, 0.66f, 0.70f); m.SetFloat("_Metallic", 0.88f); m.SetFloat("_Glossiness", 0.70f); });
+            var matGlass     = BMat("BMat_Glass",     m => { m.color = new Color(0.08f, 0.16f, 0.26f); m.SetFloat("_Metallic", 0.86f); m.SetFloat("_Glossiness", 0.94f); });
+            var matInterior  = BMat("BMat_Interior",  m => { m.color = new Color(0.14f, 0.14f, 0.16f); m.SetFloat("_Metallic", 0.06f); m.SetFloat("_Glossiness", 0.28f); });
+            var matChrome    = BMat("BMat_Chrome",    m => { m.mainTexture = Tex("Chrome_Albedo.png"); m.color = Color.white; m.SetFloat("_Metallic", 0.94f); m.SetFloat("_Glossiness", 0.86f); });
+            var matHead      = BMat("BMat_HeadLED",   m => { m.color = new Color(1f, 0.96f, 0.82f); m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", new Color(1f, 0.94f, 0.72f) * 2.2f); });
+            var matTail      = BMat("BMat_TailLED",   m => { m.color = new Color(0.92f, 0.08f, 0.06f); m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", new Color(0.85f, 0.08f, 0.05f)); });
+
+            r.chromeStudMat = matChrome;
+            r.tireSlickMat   = BMat("BMat_Tire_Slick",   m => { m.mainTexture = Tex("Tire_Slick.png");   m.SetTexture("_BumpMap", Tex("Tire_Slick_N.png"));   m.EnableKeyword("_NORMALMAP"); m.SetFloat("_Metallic", 0.05f); m.SetFloat("_Glossiness", 0.62f); });
+            r.tireOffRoadMat = BMat("BMat_Tire_OffRoad", m => { m.mainTexture = Tex("Tire_OffRoad.png"); m.SetTexture("_BumpMap", Tex("Tire_OffRoad_N.png")); m.EnableKeyword("_NORMALMAP"); m.SetFloat("_Metallic", 0.05f); m.SetFloat("_Glossiness", 0.24f); });
+            r.tireSnowMat    = BMat("BMat_Tire_Snow",    m => { m.mainTexture = Tex("Tire_Snow.png");    m.SetTexture("_BumpMap", Tex("Tire_Snow_N.png"));    m.EnableKeyword("_NORMALMAP"); m.SetFloat("_Metallic", 0.16f); m.SetFloat("_Glossiness", 0.42f); });
+            r.tireStuntMat   = BMat("BMat_Tire_Stunt",   m => { m.mainTexture = Tex("Tire_Stunt.png");   m.SetTexture("_BumpMap", Tex("Tire_Stunt_N.png"));   m.EnableKeyword("_NORMALMAP"); m.SetFloat("_Metallic", 0.08f); m.SetFloat("_Glossiness", 0.45f); });
+
+            // Truck meshes (material slots match InspectAndExtractAll exact order)
+            r.truckChassisMesh    = FindMesh(truckFbx, "Chassis_Body");
+            r.truckChassisMats    = new[] { matSteelDark, matCarPaint, matGrille, matGlass, matInterior, matChrome };
+            r.truckHeadlightsMesh = FindMesh(truckFbx, "Headlights_Front");
+            r.truckHeadlightsMat  = matHead;
+            r.truckTaillightsMesh = FindMesh(truckFbx, "Taillights_Rear");
+            r.truckTaillightsMat  = matTail;
+            r.wheelRimMesh        = FindMesh(truckFbx, "Wheel_FL_Rim");
+            r.wheelRimMats        = new[] { matSteelDark, matChrome };
+            r.tireSlickMesh       = FindMesh(truckFbx, "TireVariant_Slick");
+            r.tireOffRoadMesh     = FindMesh(truckFbx, "TireVariant_OffRoad");
+            r.tireSnowMesh        = FindMesh(truckFbx, "TireVariant_Snow");
+            r.tireStuntMesh       = FindMesh(truckFbx, "TireVariant_Stunt");
+
+            // Environment PBR materials
+            var envWood   = BMat("EnvB_Wood",      m => { m.mainTexture = Tex("EnvWood_Albedo.png"); m.SetTexture("_BumpMap", Tex("EnvWood_Normal.png")); m.EnableKeyword("_NORMALMAP"); m.SetFloat("_BumpScale", 0.85f); m.SetFloat("_Metallic", 0.04f); m.SetFloat("_Glossiness", 0.28f); });
+            var envIron   = BMat("EnvB_Iron",      m => { m.mainTexture = Tex("EnvSteel_Albedo.png"); m.SetTexture("_BumpMap", Tex("EnvSteel_Normal.png")); m.EnableKeyword("_NORMALMAP"); m.SetFloat("_BumpScale", 0.70f); m.SetFloat("_Metallic", 0.78f); m.SetFloat("_Glossiness", 0.54f); });
+            var envStone  = BMat("EnvB_Stone",     m => { m.mainTexture = Tex("EnvStone_Albedo.png"); m.SetFloat("_Metallic", 0.04f); m.SetFloat("_Glossiness", 0.16f); });
+            var envSpike  = BMat("EnvB_Spike",     m => { m.mainTexture = Tex("Chrome_Albedo.png"); m.color = new Color(0.82f, 0.85f, 0.88f); m.SetFloat("_Metallic", 0.92f); m.SetFloat("_Glossiness", 0.78f); });
+            var envFuel   = BMat("EnvB_FuelDrum",  m => { m.mainTexture = Tex("EnvFuelDrum_Albedo.png"); m.SetFloat("_Metallic", 0.52f); m.SetFloat("_Glossiness", 0.56f); });
+            var envExp    = BMat("EnvB_ExpDrum",   m => { m.mainTexture = Tex("EnvExpDrum_Albedo.png"); m.SetFloat("_Metallic", 0.55f); m.SetFloat("_Glossiness", 0.62f); m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", new Color(0.95f, 0.22f, 0.04f) * 0.45f); });
+            var envCyan   = BMat("EnvB_LED_Cyan",  m => { m.color = new Color(0.12f, 0.90f, 1.0f); m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", new Color(0.10f, 0.90f, 1.0f) * 2.4f); });
+            var envAmber  = BMat("EnvB_LED_Amber", m => { m.color = new Color(1.0f, 0.62f, 0.08f); m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", new Color(1.0f, 0.56f, 0.06f) * 2.0f); });
+            var envGold   = BMat("EnvB_GoldStar",  m => { m.color = new Color(1.0f, 0.84f, 0.14f); m.SetFloat("_Metallic", 0.88f); m.SetFloat("_Glossiness", 0.86f); m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", new Color(1.0f, 0.72f, 0.08f) * 1.5f); });
+
+            // Environment meshes (material slots match InspectAndExtractAll exact order)
+            r.envBridgePlankMesh     = FindMesh(envFbx, "Env_BridgePlank");
+            r.envBridgePlankMats     = new[] { envWood, envIron, envSpike };
+            r.envBridgeTowerMesh     = FindMesh(envFbx, "Env_BridgeTower");
+            r.envBridgeTowerMats     = new[] { envStone, envIron, envSpike };
+            r.envArchGateMesh        = FindMesh(envFbx, "Env_ArchGate");
+            r.envArchGateMats        = new[] { envStone, envIron, envCyan };
+            r.envFuelBarrelMesh      = FindMesh(envFbx, "Env_FuelBarrel");
+            r.envFuelBarrelMats      = new[] { envFuel, envIron };
+            r.envExplosiveBarrelMesh = FindMesh(envFbx, "Env_ExplosiveBarrel");
+            r.envExplosiveBarrelMats = new[] { envExp, envIron };
+            r.envPendulumHammerMesh  = FindMesh(envFbx, "Env_PendulumHammer");
+            r.envPendulumHammerMats  = new[] { envExp, envIron, envSpike };
+            r.envBeaconPostMesh      = FindMesh(envFbx, "Env_BeaconPost");
+            r.envBeaconPostMats      = new[] { envStone, envIron, envAmber };
+            r.envStarMesh            = FindMesh(envFbx, "Env_StarPickup");
+            r.envStarMats            = new[] { envGold };
+
+            Debug.Log("[WebGLBuilder] Loaded all Blender PBR truck & environment meshes successfully!");
         }
 
         // --- Procedural Asset Helpers ---

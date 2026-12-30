@@ -35,5 +35,23 @@ namespace BridgeStunt
         public PhysicsMaterial icePhys;
         public PhysicsMaterial barrelPhys;
         public Mesh starMesh;
+
+        [Header("Blender Sculpted Environment Meshes")]
+        public Mesh envBridgePlankMesh;
+        public Material[] envBridgePlankMats;
+        public Mesh envBridgeTowerMesh;
+        public Material[] envBridgeTowerMats;
+        public Mesh envArchGateMesh;
+        public Material[] envArchGateMats;
+        public Mesh envFuelBarrelMesh;
+        public Material[] envFuelBarrelMats;
+        public Mesh envExplosiveBarrelMesh;
+        public Material[] envExplosiveBarrelMats;
+        public Mesh envPendulumHammerMesh;
+        public Material[] envPendulumHammerMats;
+        public Mesh envBeaconPostMesh;
+        public Material[] envBeaconPostMats;
+        public Mesh envStarMesh;
+        public Material[] envStarMats;
     }
 }

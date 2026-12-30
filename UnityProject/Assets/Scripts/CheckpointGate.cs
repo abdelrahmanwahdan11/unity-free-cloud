@@ -37,10 +37,11 @@ namespace BridgeStunt
             {
                 var r = beaconRenderers[i];
                 if (r == null) continue;
-                r.GetPropertyBlock(block);
+                int slot = r.sharedMaterials.Length >= 3 ? 2 : 0;
+                r.GetPropertyBlock(block, slot);
                 block.SetColor(ColorId, green);
                 block.SetColor(EmissionColorId, green * 2.2f);
-                r.SetPropertyBlock(block);
+                r.SetPropertyBlock(block, slot);
             }
         }
     }

@@ -65,6 +65,8 @@ namespace BridgeStunt
             if (assets != null)
             {
                 if (assets.woodBridge != null) assets.woodBridge.SetFloat("_Glossiness", weather == WeatherType.HeavyRain ? 0.80f : 0.28f);
+                if (assets.envBridgePlankMats != null && assets.envBridgePlankMats.Length > 0 && assets.envBridgePlankMats[0] != null)
+                    assets.envBridgePlankMats[0].SetFloat("_Glossiness", weather == WeatherType.HeavyRain ? 0.80f : 0.28f);
                 if (assets.metalDeck != null) assets.metalDeck.SetFloat("_Glossiness", weather == WeatherType.HeavyRain ? 0.88f : 0.48f);
                 if (assets.neonEdge != null)
                 {

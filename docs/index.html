@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#0e2238" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b4b7a'/%3E%3Cpath d='M8 42h48v6H8z' fill='%23ffd34e'/%3E%3Cpath d='M16 36l6-12h20l6 12z' fill='%23ea4328'/%3E%3Ccircle cx='21' cy='38' r='5' fill='%23222'/%3E%3Ccircle cx='43' cy='38' r='5' fill='%23222'/%3E%3C/svg%3E" />
-    <title>تحدي توازن الجسر الفيزيائي 3D v2.0 | 50 مرحلة وطقس ديناميكي</title>
+    <title>تحدي توازن الجسر الفيزيائي 3D v3.0 | مجسمات Blender PBR</title>
     <style>
       * {
         box-sizing: border-box;
@@ -169,7 +169,7 @@
     </div>
 
     <div id="loading-overlay">
-      <div class="badge">v2.0.0 · 50 LEVELS · 4 TIRES · DYNAMIC WEATHER</div>
+      <div class="badge">v3.0.0 · BLENDER PBR · 50 LEVELS · 4 TIRES · WEATHER</div>
       <h1>تحدي توازن الجسر الفيزيائي 3D</h1>
       <p class="subtitle">
         5 عوالم و50 مرحلة فريدة: جسور السماء، المنطقة الصناعية، العواصف والأمطار، القمم الجليدية، والتحدي الأسطوري مع 4 أنواع إطارات فيزيائية!
@@ -187,7 +187,7 @@
     <div id="error-banner" role="alert"></div>
 
     <script>
-      const CACHE_VER = "2.0.0-1798642306";
+      const CACHE_VER = "3.0.0-1798654444";
       const canvas = document.querySelector("#unity-canvas");
       const loadingOverlay = document.querySelector("#loading-overlay");
       const progressFill = document.querySelector("#progress-fill");
@@ -209,7 +209,7 @@
         streamingAssetsUrl: "StreamingAssets",
         companyName: "UnityFreeCloud",
         productName: "SkyBridge Stunt 3D",
-        productVersion: "2.0.0",
+        productVersion: "3.0.0",
         showBanner: function (msg, type) {
           if (type === "error") showError(msg);
           else console.warn("[Unity]", type, msg);

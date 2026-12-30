@@ -415,16 +415,38 @@ namespace BridgeStunt
             for (int i = 0; i < plankCount; i++)
             {
                 float z = startZ + (i + 0.5f) * plankLen;
-                var plank = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                var plank = new GameObject($"Plank_{i:00}");
                 plank.transform.SetParent(bridgeRoot.transform, false);
                 plank.transform.position = new Vector3(0f, centerY, z);
                 plank.transform.localScale = new Vector3(width, thickness, plankLen - 0.05f);
-                plank.GetComponent<Renderer>().sharedMaterial = mat;
                 plank.AddComponent<TrackSurface>().surfaceType = st;
 
-                var col = plank.GetComponent<BoxCollider>();
+                var col = plank.AddComponent<BoxCollider>();
                 col.size = new Vector3(1f, 1f, plankLen / (plankLen - 0.05f));
                 col.sharedMaterial = phys;
+
+                if (assets.envBridgePlankMesh != null && st == SurfaceType.Wood)
+                {
+                    var vis = new GameObject("Visual");
+                    vis.transform.SetParent(plank.transform, false);
+                    vis.transform.localPosition = Vector3.zero;
+                    vis.transform.localScale = new Vector3(1f / 6.40f, 1f / 0.36f, 1f / 1.94f);
+                    vis.AddComponent<MeshFilter>().sharedMesh = assets.envBridgePlankMesh;
+                    var vr = vis.AddComponent<MeshRenderer>();
+                    if (assets.envBridgePlankMats != null && assets.envBridgePlankMats.Length > 0)
+                        vr.sharedMaterials = assets.envBridgePlankMats;
+                    else
+                        vr.sharedMaterial = mat;
+                }
+                else
+                {
+                    var vis = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    vis.transform.SetParent(plank.transform, false);
+                    vis.transform.localPosition = Vector3.zero;
+                    vis.transform.localScale = Vector3.one;
+                    vis.GetComponent<Renderer>().sharedMaterial = mat;
+                    Destroy(vis.GetComponent<Collider>());
+                }
 
                 var rb = plank.AddComponent<Rigidbody>();
                 rb.mass = Mathf.Max(140f, mass);
@@ -492,12 +514,25 @@ namespace BridgeStunt
 
         private void CreateVisualTower(Transform parent, Vector3 pos)
         {
-            var p = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            p.transform.SetParent(parent, false);
-            p.transform.position = pos;
-            p.transform.localScale = new Vector3(0.32f, 1.8f, 0.32f);
-            p.GetComponent<Renderer>().sharedMaterial = assets.truckDark;
-            Destroy(p.GetComponent<Collider>());
+            if (assets.envBridgeTowerMesh != null)
+            {
+                var p = new GameObject("BridgeTower");
+                p.transform.SetParent(parent, false);
+                p.transform.position = new Vector3(pos.x, pos.y - 1.6f, pos.z);
+                p.AddComponent<MeshFilter>().sharedMesh = assets.envBridgeTowerMesh;
+                var mr = p.AddComponent<MeshRenderer>();
+                if (assets.envBridgeTowerMats != null && assets.envBridgeTowerMats.Length > 0)
+                    mr.sharedMaterials = assets.envBridgeTowerMats;
+                else
+                    mr.sharedMaterial = assets.truckDark;
+                return;
+            }
+            var cyl = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            cyl.transform.SetParent(parent, false);
+            cyl.transform.position = pos;
+            cyl.transform.localScale = new Vector3(0.32f, 1.8f, 0.32f);
+            cyl.GetComponent<Renderer>().sharedMaterial = assets.truckDark;
+            Destroy(cyl.GetComponent<Collider>());
         }
 
         private void CreateMovingPlatform(Transform parent, string name, Vector3 pointA, Vector3 pointB, Vector3 size, float cycleSec, Material mat, PhysicsMaterial phys, SurfaceType st)
@@ -648,12 +683,29 @@ namespace BridgeStunt
             arm.GetComponent<Renderer>().sharedMaterial = assets.cable;
             Destroy(arm.GetComponent<Collider>());
 
-            var head = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var head = new GameObject("HammerHead");
             head.transform.SetParent(pivot.transform, false);
             head.transform.localPosition = new Vector3(0f, -armLen, 0f);
-            head.transform.localScale = new Vector3(2.4f, 1.4f, 1.4f);
-            head.GetComponent<Renderer>().sharedMaterial = assets.explosiveBarrel != null ? assets.explosiveBarrel : assets.hazardTrim;
+            var hCol = head.AddComponent<BoxCollider>();
+            hCol.size = new Vector3(2.6f, 1.4f, 1.4f);
             head.AddComponent<TrackSurface>().surfaceType = SurfaceType.Metal;
+            if (assets.envPendulumHammerMesh != null)
+            {
+                head.AddComponent<MeshFilter>().sharedMesh = assets.envPendulumHammerMesh;
+                var mr = head.AddComponent<MeshRenderer>();
+                if (assets.envPendulumHammerMats != null && assets.envPendulumHammerMats.Length > 0)
+                    mr.sharedMaterials = assets.envPendulumHammerMats;
+                else
+                    mr.sharedMaterial = assets.explosiveBarrel != null ? assets.explosiveBarrel : assets.hazardTrim;
+            }
+            else
+            {
+                var prim = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                prim.transform.SetParent(head.transform, false);
+                prim.transform.localScale = new Vector3(2.4f, 1.4f, 1.4f);
+                prim.GetComponent<Renderer>().sharedMaterial = assets.explosiveBarrel != null ? assets.explosiveBarrel : assets.hazardTrim;
+                Destroy(prim.GetComponent<Collider>());
+            }
 
             var ph = pivot.AddComponent<PendulumHammer>();
             ph.maxAngleDeg = 48f;
@@ -689,12 +741,12 @@ namespace BridgeStunt
 
         private void CreateBarrelPyramid(Transform parent, Vector3 baseCenter, int baseCount, bool explosiveTop)
         {
-            const float spacing = 0.70f;
-            const float barrelH = 1.04f;
+            const float spacing = 0.78f;
+            const float barrelH = 1.095f;
             for (int row = 0; row < baseCount; row++)
             {
                 int count = baseCount - row;
-                float y = baseCenter.y + 0.521f + row * (barrelH + 0.002f);
+                float y = baseCenter.y + 0.526f + row * barrelH;
                 float startX = baseCenter.x - (count - 1) * spacing * 0.5f;
                 for (int c = 0; c < count; c++)
                 {
@@ -706,24 +758,44 @@ namespace BridgeStunt
 
         private void PlaceBarrel(Transform parent, Vector3 pos, bool explosive)
         {
-            var barrel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            barrel.name = explosive ? "ExplosiveBarrel" : "HazardBarrel";
-            barrel.transform.SetParent(parent, false);
-            barrel.transform.position = pos;
-            barrel.transform.localScale = new Vector3(0.68f, 0.52f, 0.68f);
-            barrel.GetComponent<Renderer>().sharedMaterial = (explosive && assets.explosiveBarrel != null) ? assets.explosiveBarrel : assets.barrel;
-
-            Destroy(barrel.GetComponent<Collider>());
-            var mc = barrel.AddComponent<MeshCollider>();
-            mc.sharedMesh = barrel.GetComponent<MeshFilter>().sharedMesh;
-            mc.convex = true;
-            mc.sharedMaterial = assets.barrelPhys;
+            Mesh bMesh = explosive ? assets.envExplosiveBarrelMesh : assets.envFuelBarrelMesh;
+            Material[] bMats = explosive ? assets.envExplosiveBarrelMats : assets.envFuelBarrelMats;
+            GameObject barrel;
+            if (bMesh != null)
+            {
+                barrel = new GameObject(explosive ? "ExplosiveBarrel" : "HazardBarrel");
+                barrel.transform.SetParent(parent, false);
+                barrel.transform.position = new Vector3(pos.x, pos.y + 0.006f, pos.z);
+                barrel.AddComponent<MeshFilter>().sharedMesh = bMesh;
+                var mr = barrel.AddComponent<MeshRenderer>();
+                if (bMats != null && bMats.Length > 0) mr.sharedMaterials = bMats;
+                else mr.sharedMaterial = (explosive && assets.explosiveBarrel != null) ? assets.explosiveBarrel : assets.barrel;
+                var mc = barrel.AddComponent<MeshCollider>();
+                mc.sharedMesh = bMesh;
+                mc.convex = true;
+                mc.sharedMaterial = assets.barrelPhys;
+            }
+            else
+            {
+                barrel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                barrel.name = explosive ? "ExplosiveBarrel" : "HazardBarrel";
+                barrel.transform.SetParent(parent, false);
+                barrel.transform.position = pos;
+                barrel.transform.localScale = new Vector3(0.68f, 0.52f, 0.68f);
+                barrel.GetComponent<Renderer>().sharedMaterial = (explosive && assets.explosiveBarrel != null) ? assets.explosiveBarrel : assets.barrel;
+                Destroy(barrel.GetComponent<Collider>());
+                var mc = barrel.AddComponent<MeshCollider>();
+                mc.sharedMesh = barrel.GetComponent<MeshFilter>().sharedMesh;
+                mc.convex = true;
+                mc.sharedMaterial = assets.barrelPhys;
+            }
 
             var rb = barrel.AddComponent<Rigidbody>();
             rb.mass = 12f;
             rb.linearDamping = 0.15f;
             rb.angularDamping = 0.2f;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
+            rb.Sleep();
 
             if (explosive)
             {
@@ -741,6 +813,28 @@ namespace BridgeStunt
             var gate = new GameObject(name);
             gate.transform.SetParent(parent, false);
             gate.transform.position = basePos;
+
+            if (assets.envArchGateMesh != null)
+            {
+                var vis = new GameObject("ArchVisual");
+                vis.transform.SetParent(gate.transform, false);
+                vis.transform.localScale = new Vector3(spanWidth / 11.2f, height / 6.0f, 1.0f);
+                vis.AddComponent<MeshFilter>().sharedMesh = assets.envArchGateMesh;
+                var mr = vis.AddComponent<MeshRenderer>();
+                if (assets.envArchGateMats != null && assets.envArchGateMats.Length > 0)
+                {
+                    var mats = (Material[])assets.envArchGateMats.Clone();
+                    if (mats.Length >= 3 && glowMat != null) mats[2] = glowMat;
+                    mr.sharedMaterials = mats;
+                }
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    var pCol = gate.AddComponent<BoxCollider>();
+                    pCol.center = new Vector3(side * spanWidth * 0.5f, height * 0.5f, 0f);
+                    pCol.size = new Vector3(0.85f, height, 0.95f);
+                }
+                return;
+            }
 
             for (int side = -1; side <= 1; side += 2)
             {
@@ -781,20 +875,37 @@ namespace BridgeStunt
             var beacons = new List<Renderer>();
             for (int side = -1; side <= 1; side += 2)
             {
-                var p = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                p.transform.SetParent(go.transform, false);
-                p.transform.localPosition = new Vector3(side * spanWidth * 0.5f, 1.8f, 0f);
-                p.transform.localScale = new Vector3(0.45f, 3.6f, 0.45f);
-                p.GetComponent<Renderer>().sharedMaterial = assets.truckDark;
+                if (assets.envBeaconPostMesh != null)
+                {
+                    var bp = new GameObject("BeaconPost");
+                    bp.transform.SetParent(go.transform, false);
+                    bp.transform.localPosition = new Vector3(side * spanWidth * 0.5f, 0f, 0f);
+                    bp.AddComponent<MeshFilter>().sharedMesh = assets.envBeaconPostMesh;
+                    var mr = bp.AddComponent<MeshRenderer>();
+                    if (assets.envBeaconPostMats != null && assets.envBeaconPostMats.Length > 0)
+                        mr.sharedMaterials = assets.envBeaconPostMats;
+                    var pCol = bp.AddComponent<BoxCollider>();
+                    pCol.center = new Vector3(0f, 1.9f, 0f);
+                    pCol.size = new Vector3(0.55f, 3.8f, 0.55f);
+                    beacons.Add(mr);
+                }
+                else
+                {
+                    var p = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    p.transform.SetParent(go.transform, false);
+                    p.transform.localPosition = new Vector3(side * spanWidth * 0.5f, 1.8f, 0f);
+                    p.transform.localScale = new Vector3(0.45f, 3.6f, 0.45f);
+                    p.GetComponent<Renderer>().sharedMaterial = assets.truckDark;
 
-                var orb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                orb.transform.SetParent(go.transform, false);
-                orb.transform.localPosition = new Vector3(side * spanWidth * 0.5f, 3.95f, 0f);
-                orb.transform.localScale = Vector3.one * 0.72f;
-                var r = orb.GetComponent<Renderer>();
-                r.sharedMaterial = assets.checkpointAmber;
-                Destroy(orb.GetComponent<Collider>());
-                beacons.Add(r);
+                    var orb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    orb.transform.SetParent(go.transform, false);
+                    orb.transform.localPosition = new Vector3(side * spanWidth * 0.5f, 3.95f, 0f);
+                    orb.transform.localScale = Vector3.one * 0.72f;
+                    var r = orb.GetComponent<Renderer>();
+                    r.sharedMaterial = assets.checkpointAmber;
+                    Destroy(orb.GetComponent<Collider>());
+                    beacons.Add(r);
+                }
             }
 
             var trigger = go.AddComponent<BoxCollider>();
@@ -827,9 +938,10 @@ namespace BridgeStunt
             go.transform.SetParent(parent, false);
             go.transform.position = pos;
             var mf = go.AddComponent<MeshFilter>();
-            mf.sharedMesh = assets.starMesh;
+            mf.sharedMesh = assets.envStarMesh != null ? assets.envStarMesh : assets.starMesh;
             var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = assets.star;
+            if (assets.envStarMats != null && assets.envStarMats.Length > 0) mr.sharedMaterials = assets.envStarMats;
+            else mr.sharedMaterial = assets.star;
             go.transform.localScale = Vector3.one * 1.15f;
             var col = go.AddComponent<SphereCollider>();
             col.isTrigger = true;

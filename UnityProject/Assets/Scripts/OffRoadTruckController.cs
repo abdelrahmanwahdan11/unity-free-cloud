@@ -36,9 +36,18 @@ namespace BridgeStunt
         [Header("Visual Suspension Struts")]
         public SuspensionStrutVisual[] suspensionStruts;
 
-        [Header("Tire Visual Renderers")]
+        [Header("Tire Visual Renderers & 3D Tread Variants")]
         public Renderer[] tireRenderers;
         public Renderer[] rimRenderers;
+        public MeshFilter[] tireMeshFilters;
+        public Mesh slickTireMesh;
+        public Mesh offRoadTireMesh;
+        public Mesh snowTireMesh;
+        public Mesh stuntTireMesh;
+        public Material slickTireMat;
+        public Material offRoadTireMat;
+        public Material snowTireMat;
+        public Material stuntTireMat;
 
         [Header("Lights & FX")]
         public Renderer[] brakeLightRenderers;
@@ -413,15 +422,51 @@ namespace BridgeStunt
 
         private void ApplyTireVisuals()
         {
+            Mesh targetMesh = stuntTireMesh;
+            Material targetMat = stuntTireMat;
+            switch (CurrentTire)
+            {
+                case TireType.Slick: targetMesh = slickTireMesh; targetMat = slickTireMat; break;
+                case TireType.OffRoad: targetMesh = offRoadTireMesh; targetMat = offRoadTireMat; break;
+                case TireType.Snow: targetMesh = snowTireMesh; targetMat = snowTireMat; break;
+                default: targetMesh = stuntTireMesh; targetMat = stuntTireMat; break;
+            }
+
+            if (tireMeshFilters != null && targetMesh != null)
+            {
+                for (int i = 0; i < tireMeshFilters.Length; i++)
+                {
+                    if (tireMeshFilters[i] != null) tireMeshFilters[i].sharedMesh = targetMesh;
+                }
+            }
+
             if (tireRenderers != null)
             {
                 for (int i = 0; i < tireRenderers.Length; i++)
                 {
                     var r = tireRenderers[i];
                     if (r == null) continue;
-                    r.GetPropertyBlock(_tirePropBlock);
-                    _tirePropBlock.SetColor(ColorId, _tireSpec.tireTint);
-                    r.SetPropertyBlock(_tirePropBlock);
+                    if (targetMat != null)
+                    {
+                        if (r.sharedMaterials.Length > 1)
+                        {
+                            var mats = r.sharedMaterials;
+                            mats[0] = targetMat;
+                            r.sharedMaterials = mats;
+                        }
+                        else
+                        {
+                            r.sharedMaterial = targetMat;
+                        }
+                        _tirePropBlock.Clear();
+                        r.SetPropertyBlock(_tirePropBlock);
+                    }
+                    else
+                    {
+                        r.GetPropertyBlock(_tirePropBlock);
+                        _tirePropBlock.SetColor(ColorId, _tireSpec.tireTint);
+                        r.SetPropertyBlock(_tirePropBlock);
+                    }
                 }
             }
             if (rimRenderers != null)
@@ -430,9 +475,10 @@ namespace BridgeStunt
                 {
                     var r = rimRenderers[i];
                     if (r == null) continue;
-                    r.GetPropertyBlock(_tirePropBlock);
+                    int slot = r.sharedMaterials.Length > 1 ? 1 : 0;
+                    r.GetPropertyBlock(_tirePropBlock, slot);
                     _tirePropBlock.SetColor(ColorId, _tireSpec.rimColor);
-                    r.SetPropertyBlock(_tirePropBlock);
+                    r.SetPropertyBlock(_tirePropBlock, slot);
                 }
             }
         }
