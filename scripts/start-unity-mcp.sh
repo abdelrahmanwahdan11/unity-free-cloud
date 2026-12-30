@@ -25,7 +25,10 @@ fi
 
 if command -v unity >/dev/null 2>&1; then
   if ! unity license status --no-banner --non-interactive 2>/dev/null | grep -q "Assigned"; then
-    echo "Warning: No active Unity license detected. Run 'env BROWSER=echo unity auth login --insecure-storage' and 'unity license activate --personal --accept-eula' first." >&2
+    echo "No active Unity license detected; attempting silent Personal activation..."
+    if ! unity license activate --personal --accept-eula --no-banner --non-interactive >/dev/null 2>&1; then
+      echo "Warning: Auto-activation failed. Run 'env BROWSER=echo unity auth login --insecure-storage' and 'unity license activate --personal --accept-eula' first." >&2
+    fi
   fi
 fi
 
