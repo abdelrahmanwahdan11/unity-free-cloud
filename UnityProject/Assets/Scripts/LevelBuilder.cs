@@ -18,6 +18,7 @@ namespace BridgeStunt
         public float RecommendedWindStrength { get; private set; }
 
         private readonly List<BreakablePlank> _breakablePlanks = new List<BreakablePlank>();
+        private readonly List<GameObject> _staticBatchList = new List<GameObject>();
         public readonly List<Rigidbody> SyncedBridgePlanks = new List<Rigidbody>();
         public readonly List<Rigidbody> SyncedBarrels = new List<Rigidbody>();
 
@@ -292,6 +293,12 @@ namespace BridgeStunt
 
             // World-themed clouds & floating sky islands
             BuildSkyDecor(decorT, rng, archZ + 50f, world);
+
+            // Static Batching for non-moving decks, slopes & curbs (reduces mobile WebGL draw calls)
+            if (_staticBatchList.Count > 0)
+            {
+                StaticBatchingUtility.Combine(_staticBatchList.ToArray(), trackT.gameObject);
+            }
         }
 
         private int PickSegmentType(WorldTheme world, int s, int segCount, System.Random rng)
@@ -321,6 +328,7 @@ namespace BridgeStunt
         public void ClearCurrentLevel()
         {
             _breakablePlanks.Clear();
+            _staticBatchList.Clear();
             SyncedBridgePlanks.Clear();
             SyncedBarrels.Clear();
             if (levelRoot == null) return;
@@ -342,6 +350,7 @@ namespace BridgeStunt
             var ts = go.AddComponent<TrackSurface>();
             ts.surfaceType = st;
             ts.frictionScale = (st == SurfaceType.Ice || st == SurfaceType.Glass) ? 0.85f : 1.0f;
+            _staticBatchList.Add(go);
 
             if (addCurbs)
             {
@@ -350,10 +359,11 @@ namespace BridgeStunt
                 {
                     var curb = GameObject.CreatePrimitive(PrimitiveType.Cube);
                     curb.transform.SetParent(parent, false);
-                    curb.transform.position = new Vector3(center.x + side * (size.x * 0.5f - 0.25f), topY + 0.18f, center.z);
+                    curb.transform.position = new Vector3(center.x + side * (size.x * 0.5f - 0.22f), topY + 0.16f, center.z);
                     curb.transform.localScale = new Vector3(0.45f, 0.36f, size.z);
                     curb.GetComponent<Renderer>().sharedMaterial = trimMat;
                     curb.GetComponent<Collider>().sharedMaterial = physMat;
+                    _staticBatchList.Add(curb);
                 }
             }
         }
@@ -376,6 +386,7 @@ namespace BridgeStunt
             go.GetComponent<Renderer>().sharedMaterial = deckMat;
             go.GetComponent<Collider>().sharedMaterial = physMat;
             go.AddComponent<TrackSurface>().surfaceType = st;
+            _staticBatchList.Add(go);
 
             for (int side = -1; side <= 1; side += 2)
             {
@@ -386,6 +397,7 @@ namespace BridgeStunt
                 curb.transform.localScale = new Vector3(0.35f, 0.26f, len + 0.25f);
                 curb.GetComponent<Renderer>().sharedMaterial = trimMat;
                 Destroy(curb.GetComponent<Collider>());
+                _staticBatchList.Add(curb);
             }
         }
 

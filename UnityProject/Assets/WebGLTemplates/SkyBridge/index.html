@@ -538,18 +538,18 @@
     </div>
 
     <div id="loading-overlay">
-      <div class="badge">v4.0.0 · WEBRTC P2P · BLENDER PBR · 50 LEVELS · 4 TIRES</div>
+      <div class="badge">v5.0.0 · 60 FPS MOBILE · PRO PHYSICS · WEBRTC · BLENDER PBR</div>
       <h1>تحدي توازن الجسر الفيزيائي 3D</h1>
-      <p class="subtitle">
-        لعب جماعي أونلاين لحظي مجاني عبر WebRTC بين هاتفين دون خادم مدفوع، مع مجسمات Blender الواقعية و50 مرحلة و4 أنواع إطارات وطقس ديناميكي!
+      <p id="loading-tip" class="subtitle">
+        💡 نصيحة: استخدم إطارات SNOW المسننة على المسارات الجليدية لمنع الانزلاق الجانبي!
       </p>
       <div class="progress-wrap">
         <div id="progress-fill"></div>
       </div>
-      <div id="progress-label">0%</div>
+      <div id="progress-label">0% · ~11 MB مضغوطة</div>
       <div class="hints">
-        <span class="hint">الحاسوب: WASD / الأسهم · Shift للنيترو · L المراحل · T الطقس · V الكاميرا · R إعادة</span>
-        <span class="hint">الأونلاين: أنشئ غرفة وشارك الرابط المباشر (?room=XXXX) عبر واتساب!</span>
+        <span class="hint">الحاسوب: WASD / الأسهم · H فرامل يدوية · Shift نيترو · Q/E ميلان بالجو · V كاميرا</span>
+        <span class="hint">الهاتف: لمس متعدد + تحكم كامل بالجو + سحب حر للكاميرا + لعب جماعي أونلاين</span>
       </div>
     </div>
 
@@ -896,27 +896,49 @@
         matchWebGLToCanvasSize: true,
       };
 
+      const loadingTipEl = document.getElementById("loading-tip");
+      const loadingTips = [
+        "💡 نصيحة: استخدم إطارات SNOW المسننة على المسارات الجليدية لمنع الانزلاق الجانبي!",
+        "💡 نصيحة: في الهواء، استخدم Q/E أو أزرار الميلان للهبوط المثالي على المنحدرات دون انقلاب!",
+        "💡 نصيحة: اضغط زر الفرامل اليدوية (H) للدريفت الاحترافي في المنعطفات السريعة!",
+        "💡 نصيحة: اسحب بإصبعك فوق الشاشة لتدوير الكاميرا بحرية حول السيارة!",
+        "💡 نصيحة: أنشئ غرفة أونلاين وشارك الرابط المباشر (?room=XXXX) عبر واتساب!"
+      ];
+      let tipIdx = 0;
+      const tipTimer = setInterval(() => {
+        if (!loadingTipEl || loadingOverlay.classList.contains("hidden")) {
+          clearInterval(tipTimer);
+          return;
+        }
+        tipIdx = (tipIdx + 1) % loadingTips.length;
+        loadingTipEl.textContent = loadingTips[tipIdx];
+      }, 2800);
+
       const script = document.createElement("script");
       script.src = loaderUrl;
       script.onload = () => {
         createUnityInstance(canvas, config, (progress) => {
           const pct = Math.min(100, Math.round(progress * 100));
           progressFill.style.width = pct + "%";
-          progressLabel.textContent = pct + "%";
+          const phase = pct < 45 ? "تحميل المحرك والأصول..." : pct < 88 ? "فك ضغط خامات Blender..." : "تجهيز الفيزياء...";
+          progressLabel.textContent = pct + "% · " + phase;
         })
           .then((instance) => {
             window.unityInstance = instance;
+            clearInterval(tipTimer);
             progressFill.style.width = "100%";
-            progressLabel.textContent = "100%";
+            progressLabel.textContent = "100% · جاهز!";
             loadingOverlay.classList.add("hidden");
             if (window.SkyBridgeUI && window.SkyBridgeUI.showFab) window.SkyBridgeUI.showFab();
             canvas.focus();
           })
           .catch((message) => {
+            clearInterval(tipTimer);
             showError("Failed to start Unity WebGL: " + message);
           });
       };
       script.onerror = () => {
+        clearInterval(tipTimer);
         showError("Could not load Unity WebGL loader script: " + loaderUrl);
       };
       document.body.appendChild(script);

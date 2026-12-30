@@ -143,14 +143,14 @@ namespace BridgeStunt.Editor
             Time.fixedDeltaTime = 0.02f;
             Time.maximumDeltaTime = 0.08f;
             Physics.gravity = new Vector3(0f, -9.81f, 0f);
-            Physics.defaultSolverIterations = 12;
+            Physics.defaultSolverIterations = 10;
             Physics.defaultSolverVelocityIterations = 4;
 
             QualitySettings.shadows = ShadowQuality.All;
             QualitySettings.shadowResolution = ShadowResolution.Medium;
-            QualitySettings.shadowDistance = 95f;
-            QualitySettings.shadowCascades = 2;
-            QualitySettings.pixelLightCount = 4;
+            QualitySettings.shadowDistance = 75f;
+            QualitySettings.shadowCascades = 1;
+            QualitySettings.pixelLightCount = 3;
             QualitySettings.antiAliasing = 2;
             QualitySettings.vSyncCount = 0;
 

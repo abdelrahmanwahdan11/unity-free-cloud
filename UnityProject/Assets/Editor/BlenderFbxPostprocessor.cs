@@ -30,6 +30,8 @@ namespace BridgeStunt.Editor
             mi.materialLocation = ModelImporterMaterialLocation.InPrefab;
             mi.importNormals = ModelImporterNormals.Import;
             mi.meshCompression = ModelImporterMeshCompression.Medium;
+            mi.optimizeMeshPolygons = true;
+            mi.optimizeMeshVertices = true;
         }
 
         private void OnPreprocessTexture()
@@ -39,7 +41,8 @@ namespace BridgeStunt.Editor
             if (ti == null) return;
 
             string file = Path.GetFileName(assetPath).ToLowerInvariant();
-            if (file.Contains("_n.") || file.Contains("normal"))
+            bool isNormal = file.Contains("_n.") || file.Contains("normal");
+            if (isNormal)
             {
                 ti.textureType = TextureImporterType.NormalMap;
                 ti.sRGBTexture = false;
@@ -50,8 +53,40 @@ namespace BridgeStunt.Editor
                 ti.sRGBTexture = true;
             }
             ti.mipmapEnabled = true;
-            ti.anisoLevel = 4;
+            ti.anisoLevel = 2;
+            ti.maxTextureSize = 512;
+            ti.textureCompression = TextureImporterCompression.Compressed;
+            ti.crunchedCompression = true;
+            ti.compressionQuality = 65;
             ti.wrapMode = TextureWrapMode.Repeat;
+
+            // WebGL: Crunch DXT1/DXT5 for tiny downloads & fast VRAM usage
+            ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+            {
+                name = "WebGL",
+                overridden = true,
+                maxTextureSize = 512,
+                format = isNormal ? TextureImporterFormat.Automatic : TextureImporterFormat.DXT1Crunched,
+                compressionQuality = 65,
+                crunchedCompression = true,
+            });
+            // Android / iOS: ASTC 6x6 hardware compression for 60 FPS mobile GPUs
+            ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+            {
+                name = "Android",
+                overridden = true,
+                maxTextureSize = 512,
+                format = TextureImporterFormat.ASTC_6x6,
+                compressionQuality = 65,
+            });
+            ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+            {
+                name = "iPhone",
+                overridden = true,
+                maxTextureSize = 512,
+                format = TextureImporterFormat.ASTC_6x6,
+                compressionQuality = 65,
+            });
         }
 
         /// <summary>
@@ -67,6 +102,7 @@ namespace BridgeStunt.Editor
             {
                 BlenderDir + "OffRoad_4x4.fbx",
                 BlenderDir + "Bridge_Environment_Pack.fbx",
+                BlenderDir + "Advanced_Stunt_Pack.fbx",
             };
 
             foreach (var fbx in fbxs)

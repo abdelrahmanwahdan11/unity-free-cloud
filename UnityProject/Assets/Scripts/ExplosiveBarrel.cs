@@ -63,7 +63,8 @@ namespace BridgeStunt
                 }
             }
 
-            SpawnBlastFx(pos);
+            if (ParticlePool.Instance != null) ParticlePool.Instance.PlayExplosion(pos);
+            else SpawnBlastFx(pos);
 
             var audio = FindFirstObjectByType<ProceduralAudio>();
             if (audio != null) audio.PlayExplosion();
